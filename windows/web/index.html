@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>记账</title>
+<link rel="icon" href="icon.png" type="image/png" sizes="256x256">
+<link rel="icon" href="icon.ico" sizes="any">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="wallpaper" aria-hidden="true"><span class="orb orb-a"></span><span class="orb orb-b"></span><span class="orb orb-c"></span></div>
+<div class="shell">
+  <aside class="side" id="side"></aside>
+  <main class="main" id="view">
+    <p class="loading">正在打开账本…</p>
+  </main>
+</div>
+<form id="dock" class="dock" hidden>
+  <div class="bezel">
+    <div class="core dock-core">
+      <div class="dock-date">
+        <input id="qDate" type="date" aria-label="日期" autocomplete="off">
+      </div>
+      <div class="dock-row">
+        <div class="dock-side">
+          <div class="seg" id="qType">
+            <button type="button" data-act="q-type" data-value="expense">支出</button>
+            <button type="button" data-act="q-type" data-value="income">收入</button>
+          </div>
+        </div>
+        <input id="qAmount" class="num" inputmode="decimal" autocomplete="off" placeholder="金额" aria-label="金额">
+        <div class="dock-side end">
+          <button type="button" class="btn" id="qAccount" data-act="q-account">账户</button>
+          <button type="submit" class="btn primary">记下</button>
+        </div>
+      </div>
+      <div class="chips" id="qCats"></div>
+    </div>
+  </div>
+</form>
+<div id="backdrop" class="backdrop" hidden></div>
+<div id="toast" class="toast" hidden></div>
+<input id="pickWall" type="file" accept="image/*" hidden>
+<input id="pickJson" type="file" accept="application/json,.json" hidden>
+<input id="pickXlsx" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+<script src="xlsx-io.js"></script>
+<script src="app.js"></script>
+<script>
+(function () {
+  var bridge = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.saveFile;
+  if (!bridge) return;
+  window.download = function (filename, blob) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      var text = String(reader.result || "");
+      var comma = text.indexOf(",");
+      bridge.postMessage({ name: filename, base64: comma >= 0 ? text.slice(comma + 1) : text });
+    };
+    reader.readAsDataURL(blob);
+  };
+})();
+</script>
+</body>
+</html>

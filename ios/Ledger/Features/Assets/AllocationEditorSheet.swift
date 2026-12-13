@@ -1,0 +1,133 @@
+import SwiftUI
+
+public struct AllocationEditorSheet: View {
+    @Environment(AppState.self) private var appState
+    @Environment(\.dismiss) private var dismiss
+
+    private let existing: Allocation?
+    private let targetHint: String?
+    @State private var amountText: String
+    @State private var date: Date
+    @State private var source: String
+    @State private var fromAccountId: String
+    @State private var toAccountId: String
+    @State private var note: String
+
+    public init(existing: Allocation?, defaultYear: Int? = nil, defaultMonth: Int? = nil) {
+        self.existing = existing
+        _amountText = State(initialValue: existing.map { String(format: "%.2f", $0.amount).replacingOccurrences(of: ".00", with: "") } ?? "")
+
+        let initialDate: Date
+        var hint: String? = nil
+        let now = Date()
+        let cal = Calendar.current
+        let nowY = cal.component(.year, from: now)
+        let nowM = cal.component(.month, from: now)
+        if let existing, let parsed = LedgerDate.date(from: existing.date) {
+            initialDate = parsed
+        } else if let y = defaultYear, let m = defaultMonth, y > 0, m > 0 {
+            if y == nowY && m == nowM {
+                initialDate = now
+            } else {
+                let day = min(15, LedgerDate.daysInMonth(year: y, month: m, calendar: cal))
+                let iso = String(format: "%04d-%02d-%02d", y, m, day)
+                initialDate = LedgerDate.date(from: iso, calendar: cal) ?? now
+                hint = "默认已定位到当前查看的 \(String(y))年\(m)月，可自由调整具体日期补记。"
+            }
+        } else if let y = defaultYear, y > 0, y != nowY {
+            let iso = String(format: "%04d-12-15", y)
+            initialDate = LedgerDate.date(from: iso, calendar: cal) ?? now
+            hint = "默认已定位到 \(String(y))年，可自由调整具体月份与日期补记。"
+        } else {
+            initialDate = now
+        }
+        self.targetHint = hint
+        _date = State(initialValue: initialDate)
+        _source = State(initialValue: existing?.source ?? "工资")
+        _fromAccountId = State(initialValue: existing?.fromAccountId ?? "")
+        _toAccountId = State(initialValue: existing?.toAccountId ?? "")
+        _note = State(initialValue: existing?.note ?? "")
+    }
+
+    public var body: some View {
+        let sources = Array(Set(["工资", "绩效", "奖金", "储蓄", "其他"] + appState.document.incomeCategories)).sorted()
+        let accounts = appState.document.activeAccounts
+
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("分配金额", text: $amountText)
+                        .keyboardType(.decimalPad)
+                        .font(.system(size: 28, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                    DatePicker("日期（支持补记往月）", selection: $date, displayedComponents: .date)
+                } footer: {
+                    Text(targetHint ?? "资金分配用于记录收入打算划往哪张卡，不直接修改账户余额，随时可回溯往月补记。")
+                }
+
+                Section("来源与去向") {
+                    Picker("资金来源", selection: $source) {
+                        ForEach(sources, id: \.self) { src in
+                            Text(src).tag(src)
+                        }
+                    }
+
+                    Picker("来源账户", selection: $fromAccountId) {
+                        ForEach(accounts) { acc in
+                            Text(acc.name).tag(acc.id)
+                        }
+                    }
+
+                    Picker("去向账户", selection: $toAccountId) {
+                        ForEach(accounts) { acc in
+                            Text(acc.name).tag(acc.id)
+                        }
+                    }
+
+                    TextField("备注（例如 车贷、储蓄、日常花销）", text: $note)
+                }
+
+                if let existing {
+                    Section {
+                        Button("删除此条分配", role: .destructive) {
+                            appState.deleteAllocation(id: existing.id)
+                            dismiss()
+                        }
+                    }
+                }
+            }
+            .navigationTitle(existing == nil ? "记一笔资金分配" : "编辑资金分配")
+            .navigationBarTitleDisplayMode(.inline)
+            .onAppear {
+                if fromAccountId.isEmpty { fromAccountId = accounts.first?.id ?? "" }
+                if toAccountId.isEmpty { toAccountId = accounts.dropFirst().first?.id ?? accounts.first?.id ?? "" }
+            }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("取消") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("保存") { save() }
+                        .fontWeight(.semibold)
+                        .disabled(MoneyMath.parseAmount(amountText) == nil || fromAccountId.isEmpty || toAccountId.isEmpty)
+                }
+            }
+        }
+    }
+
+    private func save() {
+        guard let amount = MoneyMath.parseAmount(amountText), !fromAccountId.isEmpty, !toAccountId.isEmpty else { return }
+        let al = Allocation(
+            id: existing?.id ?? ("al-" + UUID().uuidString.lowercased()),
+            date: LedgerDate.isoString(from: date),
+            source: source,
+            fromAccountId: fromAccountId,
+            toAccountId: toAccountId,
+            amount: amount,
+            note: note.trimmingCharacters(in: .whitespacesAndNewlines),
+            createdAt: existing?.createdAt ?? Date().timeIntervalSince1970
+        )
+        appState.upsertAllocation(al)
+        dismiss()
+    }
+}

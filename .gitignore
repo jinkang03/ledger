@@ -1,0 +1,29 @@
+# Personal Ledger Data & Backups (NEVER commit personal financial records)
+seed-ledger.json
+ledger.json
+backups/
+*.xlsx
+*.csv
+
+# Build Outputs & Release Artifacts
+ios/build/
+macos/dist/
+macos/build_tmp/
+windows/data/
+windows/build/
+windows/__pycache__/
+windows/*.exe
+*.ipa
+*.ipa*
+*.dmg
+*.xcarchive
+*.dSYM
+
+# Xcode / macOS / System Junk
+.DS_Store
+xcuserdata/
+*.xcuserstate
+*.moved-aside
+DerivedData/
+.swiftpm/
+.build/

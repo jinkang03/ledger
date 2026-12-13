@@ -1,0 +1,77 @@
+name: Build Windows Release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to attach Windows exe to (e.g. v2.3)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install dependencies and PyInstaller
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r windows/requirements.txt pyinstaller
+
+      - name: Determine release tag and version
+        id: meta
+        shell: pwsh
+        run: |
+          $tag = "${{ inputs.tag }}"
+          if (-not $tag) {
+            $tag = "${{ github.event.release.tag_name }}"
+          }
+          if (-not $tag) {
+            $tag = "v2.3"
+          }
+          $ver = $tag.TrimStart("v")
+          echo "tag=$tag" >> $env:GITHUB_OUTPUT
+          echo "ver=$ver" >> $env:GITHUB_OUTPUT
+
+      - name: Build single-file Windows x64 executable
+        shell: pwsh
+        working-directory: windows
+        run: |
+          $exeBase = "Ledger-${{ steps.meta.outputs.ver }}-Windows-x64"
+          python -m PyInstaller `
+            --noconfirm `
+            --clean `
+            --onefile `
+            --windowed `
+            --name "$exeBase" `
+            --distpath dist `
+            --workpath build\pyi `
+            --specpath build `
+            --icon web\icon.ico `
+            --add-data "web;web" `
+            --hidden-import openpyxl `
+            --exclude-module tkinter `
+            launch.py
+          Get-Item "dist\$exeBase.exe" | Format-List Name, Length
+
+      - name: Upload Windows exe to GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = "${{ steps.meta.outputs.tag }}"
+          $ver = "${{ steps.meta.outputs.ver }}"
+          $asset = "windows\dist\Ledger-$ver-Windows-x64.exe"
+          gh release upload "$tag" "${asset}#记账 $ver (Windows x64 独立免安装版)" --clobber

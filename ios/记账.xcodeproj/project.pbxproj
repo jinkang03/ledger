@@ -1,0 +1,632 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		D5F1F1144805118FD51A199C /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5620BA6E5B4E9535DC53E79 /* AppState.swift */; };
+		0C05B14391716A1DEE7C50DA /* LedgerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8D93EA984F8117EF904104C /* LedgerApp.swift */; };
+		7BF3F437151BDECCFAC925BA /* RootTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8DCB2CACF8FC1B4DE79A42FF /* RootTabView.swift */; };
+		B2F1F2FA8450F9D52E1DBF73 /* CategoryVisuals.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED64BD2649DCFCFE72BB7F60 /* CategoryVisuals.swift */; };
+		B2847BB761BFD03CCE167B4C /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0312ADB004043A990853E098 /* Components.swift */; };
+		7DFACB8312235DCF12C24ACC /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 181AD0B1A5025DD6525C5F27 /* Theme.swift */; };
+		57FE06C9A6EEE89C03A9B6DA /* ThemeConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FA1BA6F032E9014BFBA8BA8 /* ThemeConfig.swift */; };
+		D18FC5AC41480C5F1498CDBD /* LedgerCalculator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B69A6F0815BF3066003E291 /* LedgerCalculator.swift */; };
+		AF5C2C5BF244C5D6B1A69BCF /* AccountEditorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D5D10B2D578745FF067B79B /* AccountEditorSheet.swift */; };
+		AAE2F76C2270A4B8EA572C23 /* AllocationEditorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = C581B35C34C157FE03CAF57F /* AllocationEditorSheet.swift */; };
+		51DF2BFADC75EB1A7F084C1B /* AssetsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2AA70975F69C48F707BD9904 /* AssetsView.swift */; };
+		64EA0A2DF525D63A87DEE2BD /* GoalEditorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66ED11F738468EDEDC3F4EAE /* GoalEditorSheet.swift */; };
+		61B41C8D41FC6C3ED3FB3ED9 /* BudgetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC223E6B255416301EBC2D24 /* BudgetView.swift */; };
+		551B4739A439395DD243B4F6 /* CalculatorKeypad.swift in Sources */ = {isa = PBXBuildFile; fileRef = 213349075CDBF2AD69C0AD0E /* CalculatorKeypad.swift */; };
+		7BDEFAF00720061CE7B63D2C /* QuickEntrySheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A55AC9301E7E2DEF0AD1CC82 /* QuickEntrySheet.swift */; };
+		309414DEA44AF908F18DA11C /* TemplatesAndRecurringView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D2E39301C846B83237A6704 /* TemplatesAndRecurringView.swift */; };
+		BF0363D5B57DF841A206F1CE /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 169E3DA7632CAB936E9715F6 /* HomeView.swift */; };
+		864F7FE01A912474357856E5 /* LedgerListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7D4D8AE10B9D3BFC7B50DC4 /* LedgerListView.swift */; };
+		4B267963AE25C52381B9725C /* BackupHistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA48D5B205A697DE682D2D04 /* BackupHistoryView.swift */; };
+		1CAA72ECC4601CDF1E43AD68 /* ImportPreviewSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = C30BF89D86038B920819621D /* ImportPreviewSheet.swift */; };
+		94BB2A25BC181816937C4056 /* LanSyncView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B506D5B52E003B0725DB9869 /* LanSyncView.swift */; };
+		2776079A2CFBA5377A46416B /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D589C506A1FC734905760D7 /* SettingsView.swift */; };
+		B150C5B09BBB465D24EF35BB /* ThemeStudioView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A09433E7037947C40E0386EB /* ThemeStudioView.swift */; };
+		6D70D6EF1E1035F0F14B2368 /* LedgerIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2062B02680E3395260E5F7A1 /* LedgerIntents.swift */; };
+		06EFB9C4D97E02019C920B0C /* LedgerModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D234B7D50D2E3FDFA67D23B /* LedgerModels.swift */; };
+		6C0307A7707C0FD6FB5F781F /* BiometricLockService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F71E938C9D72E8911CD2A28 /* BiometricLockService.swift */; };
+		69BD38F4FA2BEF10922FC9EC /* LanSyncServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1EB67A258B2C0E26631C235 /* LanSyncServer.swift */; };
+		DF7243726CE3E887F2AFDB66 /* LedgerStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F628A4B86ED2DCC953DFB5C8 /* LedgerStore.swift */; };
+		8984AC0B637A4E03044CB3C0 /* XlsxCodec.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FD13ADB6092A6635F40206 /* XlsxCodec.swift */; };
+		7169ECDC604F0953E87A649D /* LedgerCalculatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B20845E79A51C4EB3E66C0B /* LedgerCalculatorTests.swift */; };
+		3B3D3E7014BC690281D2F11B /* LedgerStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D959F4C062C87D011CBA808 /* LedgerStoreTests.swift */; };
+		76C8BB0338D82C41D5A31A76 /* XlsxCodecTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF4FF711A4DEA877D736088F /* XlsxCodecTests.swift */; };
+		A6070B9CF28E71610AA267AE /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 59DAA59D477A91E75E0468AF /* Assets.xcassets */; };
+		0B986C876E3EC44800452396 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = E8A973F5AC92DEE5E654733D /* PrivacyInfo.xcprivacy */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		323C3B257A357C9ED069C500 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A10000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A10000000000000000000005;
+			remoteInfo = Ledger;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		D5620BA6E5B4E9535DC53E79 /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppState.swift"; sourceTree = "<group>"; };
+		C8D93EA984F8117EF904104C /* LedgerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LedgerApp.swift"; sourceTree = "<group>"; };
+		8DCB2CACF8FC1B4DE79A42FF /* RootTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RootTabView.swift"; sourceTree = "<group>"; };
+		ED64BD2649DCFCFE72BB7F60 /* CategoryVisuals.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CategoryVisuals.swift"; sourceTree = "<group>"; };
+		0312ADB004043A990853E098 /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Components.swift"; sourceTree = "<group>"; };
+		181AD0B1A5025DD6525C5F27 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Theme.swift"; sourceTree = "<group>"; };
+		5FA1BA6F032E9014BFBA8BA8 /* ThemeConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ThemeConfig.swift"; sourceTree = "<group>"; };
+		3B69A6F0815BF3066003E291 /* LedgerCalculator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LedgerCalculator.swift"; sourceTree = "<group>"; };
+		2D5D10B2D578745FF067B79B /* AccountEditorSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AccountEditorSheet.swift"; sourceTree = "<group>"; };
+		C581B35C34C157FE03CAF57F /* AllocationEditorSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AllocationEditorSheet.swift"; sourceTree = "<group>"; };
+		2AA70975F69C48F707BD9904 /* AssetsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AssetsView.swift"; sourceTree = "<group>"; };
+		66ED11F738468EDEDC3F4EAE /* GoalEditorSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "GoalEditorSheet.swift"; sourceTree = "<group>"; };
+		BC223E6B255416301EBC2D24 /* BudgetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BudgetView.swift"; sourceTree = "<group>"; };
+		213349075CDBF2AD69C0AD0E /* CalculatorKeypad.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CalculatorKeypad.swift"; sourceTree = "<group>"; };
+		A55AC9301E7E2DEF0AD1CC82 /* QuickEntrySheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "QuickEntrySheet.swift"; sourceTree = "<group>"; };
+		8D2E39301C846B83237A6704 /* TemplatesAndRecurringView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TemplatesAndRecurringView.swift"; sourceTree = "<group>"; };
+		169E3DA7632CAB936E9715F6 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "HomeView.swift"; sourceTree = "<group>"; };
+		B7D4D8AE10B9D3BFC7B50DC4 /* LedgerListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LedgerListView.swift"; sourceTree = "<group>"; };
+		CA48D5B205A697DE682D2D04 /* BackupHistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BackupHistoryView.swift"; sourceTree = "<group>"; };
+		C30BF89D86038B920819621D /* ImportPreviewSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ImportPreviewSheet.swift"; sourceTree = "<group>"; };
+		B506D5B52E003B0725DB9869 /* LanSyncView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LanSyncView.swift"; sourceTree = "<group>"; };
+		6D589C506A1FC734905760D7 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SettingsView.swift"; sourceTree = "<group>"; };
+		A09433E7037947C40E0386EB /* ThemeStudioView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ThemeStudioView.swift"; sourceTree = "<group>"; };
+		2062B02680E3395260E5F7A1 /* LedgerIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LedgerIntents.swift"; sourceTree = "<group>"; };
+		9D234B7D50D2E3FDFA67D23B /* LedgerModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LedgerModels.swift"; sourceTree = "<group>"; };
+		4F71E938C9D72E8911CD2A28 /* BiometricLockService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BiometricLockService.swift"; sourceTree = "<group>"; };
+		C1EB67A258B2C0E26631C235 /* LanSyncServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LanSyncServer.swift"; sourceTree = "<group>"; };
+		F628A4B86ED2DCC953DFB5C8 /* LedgerStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LedgerStore.swift"; sourceTree = "<group>"; };
+		C0FD13ADB6092A6635F40206 /* XlsxCodec.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "XlsxCodec.swift"; sourceTree = "<group>"; };
+		7B20845E79A51C4EB3E66C0B /* LedgerCalculatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LedgerCalculatorTests.swift"; sourceTree = "<group>"; };
+		3D959F4C062C87D011CBA808 /* LedgerStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LedgerStoreTests.swift"; sourceTree = "<group>"; };
+		CF4FF711A4DEA877D736088F /* XlsxCodecTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "XlsxCodecTests.swift"; sourceTree = "<group>"; };
+		59DAA59D477A91E75E0468AF /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		E8A973F5AC92DEE5E654733D /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		770C5B730A8FBE3C009C5372 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		39D58D3842CE652AC3FB2214 /* Ledger.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Ledger.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		D442FAFC6655316E538257FE /* LedgerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LedgerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		6EFAB1ECC0D092E20FE51FCD /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		54AB89D79F92BD2966E41BD8 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		BB33FE703F08433586B5C751 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				D5620BA6E5B4E9535DC53E79 /* AppState.swift */,
+				C8D93EA984F8117EF904104C /* LedgerApp.swift */,
+				8DCB2CACF8FC1B4DE79A42FF /* RootTabView.swift */,
+			);
+			path = "App";
+			sourceTree = "<group>";
+		};
+		234962AD37287F683772B3BB /* DesignSystem */ = {
+			isa = PBXGroup;
+			children = (
+				ED64BD2649DCFCFE72BB7F60 /* CategoryVisuals.swift */,
+				0312ADB004043A990853E098 /* Components.swift */,
+				181AD0B1A5025DD6525C5F27 /* Theme.swift */,
+				5FA1BA6F032E9014BFBA8BA8 /* ThemeConfig.swift */,
+			);
+			path = "DesignSystem";
+			sourceTree = "<group>";
+		};
+		2503BD0B46A8703E4DC04545 /* Engine */ = {
+			isa = PBXGroup;
+			children = (
+				3B69A6F0815BF3066003E291 /* LedgerCalculator.swift */,
+			);
+			path = "Engine";
+			sourceTree = "<group>";
+		};
+		6BA5FF6D85BE924D15EFD179 /* Assets */ = {
+			isa = PBXGroup;
+			children = (
+				2D5D10B2D578745FF067B79B /* AccountEditorSheet.swift */,
+				C581B35C34C157FE03CAF57F /* AllocationEditorSheet.swift */,
+				2AA70975F69C48F707BD9904 /* AssetsView.swift */,
+				66ED11F738468EDEDC3F4EAE /* GoalEditorSheet.swift */,
+			);
+			path = "Assets";
+			sourceTree = "<group>";
+		};
+		1AE4122D319E3AE7EFF44210 /* Budget */ = {
+			isa = PBXGroup;
+			children = (
+				BC223E6B255416301EBC2D24 /* BudgetView.swift */,
+			);
+			path = "Budget";
+			sourceTree = "<group>";
+		};
+		99EAAE9C56C6B2BEFE44BEA0 /* Entry */ = {
+			isa = PBXGroup;
+			children = (
+				213349075CDBF2AD69C0AD0E /* CalculatorKeypad.swift */,
+				A55AC9301E7E2DEF0AD1CC82 /* QuickEntrySheet.swift */,
+				8D2E39301C846B83237A6704 /* TemplatesAndRecurringView.swift */,
+			);
+			path = "Entry";
+			sourceTree = "<group>";
+		};
+		AF13B0B27342C9E5D3DCC55A /* Home */ = {
+			isa = PBXGroup;
+			children = (
+				169E3DA7632CAB936E9715F6 /* HomeView.swift */,
+			);
+			path = "Home";
+			sourceTree = "<group>";
+		};
+		5566C1D5D4A6183D0454D439 /* Ledger */ = {
+			isa = PBXGroup;
+			children = (
+				B7D4D8AE10B9D3BFC7B50DC4 /* LedgerListView.swift */,
+			);
+			path = "Ledger";
+			sourceTree = "<group>";
+		};
+		08503D622F73D6ABDDB39ED3 /* Settings */ = {
+			isa = PBXGroup;
+			children = (
+				CA48D5B205A697DE682D2D04 /* BackupHistoryView.swift */,
+				C30BF89D86038B920819621D /* ImportPreviewSheet.swift */,
+				B506D5B52E003B0725DB9869 /* LanSyncView.swift */,
+				6D589C506A1FC734905760D7 /* SettingsView.swift */,
+				A09433E7037947C40E0386EB /* ThemeStudioView.swift */,
+			);
+			path = "Settings";
+			sourceTree = "<group>";
+		};
+		BD59F9E3FADE8245383CBFEE /* Features */ = {
+			isa = PBXGroup;
+			children = (
+				6BA5FF6D85BE924D15EFD179 /* Assets */,
+				1AE4122D319E3AE7EFF44210 /* Budget */,
+				99EAAE9C56C6B2BEFE44BEA0 /* Entry */,
+				AF13B0B27342C9E5D3DCC55A /* Home */,
+				5566C1D5D4A6183D0454D439 /* Ledger */,
+				08503D622F73D6ABDDB39ED3 /* Settings */,
+			);
+			path = "Features";
+			sourceTree = "<group>";
+		};
+		A06D01E731ED9B48C200FA9F /* Intents */ = {
+			isa = PBXGroup;
+			children = (
+				2062B02680E3395260E5F7A1 /* LedgerIntents.swift */,
+			);
+			path = "Intents";
+			sourceTree = "<group>";
+		};
+		D30914F855C85CA64338F816 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				9D234B7D50D2E3FDFA67D23B /* LedgerModels.swift */,
+			);
+			path = "Models";
+			sourceTree = "<group>";
+		};
+		D292DDBACDDF6ECFF9C07C12 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				4F71E938C9D72E8911CD2A28 /* BiometricLockService.swift */,
+				C1EB67A258B2C0E26631C235 /* LanSyncServer.swift */,
+			);
+			path = "Services";
+			sourceTree = "<group>";
+		};
+		566559F0CA3D457FF21CE4DC /* Store */ = {
+			isa = PBXGroup;
+			children = (
+				F628A4B86ED2DCC953DFB5C8 /* LedgerStore.swift */,
+				C0FD13ADB6092A6635F40206 /* XlsxCodec.swift */,
+			);
+			path = "Store";
+			sourceTree = "<group>";
+		};
+		EF6EEF3228F0C75656EB1275 /* Ledger */ = {
+			isa = PBXGroup;
+			children = (
+				BB33FE703F08433586B5C751 /* App */,
+				234962AD37287F683772B3BB /* DesignSystem */,
+				2503BD0B46A8703E4DC04545 /* Engine */,
+				BD59F9E3FADE8245383CBFEE /* Features */,
+				A06D01E731ED9B48C200FA9F /* Intents */,
+				D30914F855C85CA64338F816 /* Models */,
+				D292DDBACDDF6ECFF9C07C12 /* Services */,
+				566559F0CA3D457FF21CE4DC /* Store */,
+				59DAA59D477A91E75E0468AF /* Assets.xcassets */,
+				E8A973F5AC92DEE5E654733D /* PrivacyInfo.xcprivacy */,
+				770C5B730A8FBE3C009C5372 /* Info.plist */,
+			);
+			path = "Ledger";
+			sourceTree = "<group>";
+		};
+		3A3AAFCB13C47DE018C53B80 /* LedgerTests */ = {
+			isa = PBXGroup;
+			children = (
+				7B20845E79A51C4EB3E66C0B /* LedgerCalculatorTests.swift */,
+				3D959F4C062C87D011CBA808 /* LedgerStoreTests.swift */,
+				CF4FF711A4DEA877D736088F /* XlsxCodecTests.swift */,
+			);
+			path = "LedgerTests";
+			sourceTree = "<group>";
+		};
+		F0220EF8F17ECEBD49AC2FAE /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				39D58D3842CE652AC3FB2214 /* Ledger.app */,
+				D442FAFC6655316E538257FE /* LedgerTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		934D7E5F88C3E4D0328DC61B = {
+			isa = PBXGroup;
+			children = (
+				EF6EEF3228F0C75656EB1275 /* Ledger */,
+				3A3AAFCB13C47DE018C53B80 /* LedgerTests */,
+				F0220EF8F17ECEBD49AC2FAE /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		A10000000000000000000005 /* Ledger */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5505F9AF814A7F0992DE2402 /* Build configuration list for PBXNativeTarget "Ledger" */;
+			buildPhases = (
+				4821909E9BF9E73E471FEA84 /* Sources */,
+				6EFAB1ECC0D092E20FE51FCD /* Frameworks */,
+				F667297ED3AB90EAC07798D4 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Ledger;
+			productName = Ledger;
+			productReference = 39D58D3842CE652AC3FB2214 /* Ledger.app */;
+			productType = "com.apple.product-type.application";
+		};
+		086709AA938D6A463FEEFBBA /* LedgerTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E5A230C5C352779E4F6499D2 /* Build configuration list for PBXNativeTarget "LedgerTests" */;
+			buildPhases = (
+				BDA9E329ACCE0E746140CA84 /* Sources */,
+				54AB89D79F92BD2966E41BD8 /* Frameworks */,
+				25B7C02526925672442B0E39 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				BE5EB07F8419F29F5E649C20 /* PBXTargetDependency */,
+			);
+			name = LedgerTests;
+			productName = LedgerTests;
+			productReference = D442FAFC6655316E538257FE /* LedgerTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A10000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				LastSwiftUpdateCheck = 2600;
+				LastUpgradeCheck = 2600;
+				TargetAttributes = {
+					A10000000000000000000005 = {
+						CreatedOnToolsVersion = 26.0;
+					};
+					086709AA938D6A463FEEFBBA = {
+						CreatedOnToolsVersion = 26.0;
+						TestTargetID = A10000000000000000000005;
+					};
+				};
+			};
+			buildConfigurationList = 7EF2517A8FE63F4681EC5EEA /* Build configuration list for PBXProject "记账" */;
+			compatibilityVersion = "Xcode 15.0";
+			developmentRegion = "zh-Hans";
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+				"zh-Hans",
+			);
+			mainGroup = 934D7E5F88C3E4D0328DC61B;
+			productRefGroup = F0220EF8F17ECEBD49AC2FAE /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				A10000000000000000000005 /* Ledger */,
+				086709AA938D6A463FEEFBBA /* LedgerTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		F667297ED3AB90EAC07798D4 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A6070B9CF28E71610AA267AE /* Assets.xcassets in Resources */,
+				0B986C876E3EC44800452396 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		25B7C02526925672442B0E39 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		4821909E9BF9E73E471FEA84 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D5F1F1144805118FD51A199C /* AppState.swift in Sources */,
+				0C05B14391716A1DEE7C50DA /* LedgerApp.swift in Sources */,
+				7BF3F437151BDECCFAC925BA /* RootTabView.swift in Sources */,
+				B2F1F2FA8450F9D52E1DBF73 /* CategoryVisuals.swift in Sources */,
+				B2847BB761BFD03CCE167B4C /* Components.swift in Sources */,
+				7DFACB8312235DCF12C24ACC /* Theme.swift in Sources */,
+				57FE06C9A6EEE89C03A9B6DA /* ThemeConfig.swift in Sources */,
+				D18FC5AC41480C5F1498CDBD /* LedgerCalculator.swift in Sources */,
+				AF5C2C5BF244C5D6B1A69BCF /* AccountEditorSheet.swift in Sources */,
+				AAE2F76C2270A4B8EA572C23 /* AllocationEditorSheet.swift in Sources */,
+				51DF2BFADC75EB1A7F084C1B /* AssetsView.swift in Sources */,
+				64EA0A2DF525D63A87DEE2BD /* GoalEditorSheet.swift in Sources */,
+				61B41C8D41FC6C3ED3FB3ED9 /* BudgetView.swift in Sources */,
+				551B4739A439395DD243B4F6 /* CalculatorKeypad.swift in Sources */,
+				7BDEFAF00720061CE7B63D2C /* QuickEntrySheet.swift in Sources */,
+				309414DEA44AF908F18DA11C /* TemplatesAndRecurringView.swift in Sources */,
+				BF0363D5B57DF841A206F1CE /* HomeView.swift in Sources */,
+				864F7FE01A912474357856E5 /* LedgerListView.swift in Sources */,
+				4B267963AE25C52381B9725C /* BackupHistoryView.swift in Sources */,
+				1CAA72ECC4601CDF1E43AD68 /* ImportPreviewSheet.swift in Sources */,
+				94BB2A25BC181816937C4056 /* LanSyncView.swift in Sources */,
+				2776079A2CFBA5377A46416B /* SettingsView.swift in Sources */,
+				B150C5B09BBB465D24EF35BB /* ThemeStudioView.swift in Sources */,
+				6D70D6EF1E1035F0F14B2368 /* LedgerIntents.swift in Sources */,
+				06EFB9C4D97E02019C920B0C /* LedgerModels.swift in Sources */,
+				6C0307A7707C0FD6FB5F781F /* BiometricLockService.swift in Sources */,
+				69BD38F4FA2BEF10922FC9EC /* LanSyncServer.swift in Sources */,
+				DF7243726CE3E887F2AFDB66 /* LedgerStore.swift in Sources */,
+				8984AC0B637A4E03044CB3C0 /* XlsxCodec.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BDA9E329ACCE0E746140CA84 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7169ECDC604F0953E87A649D /* LedgerCalculatorTests.swift in Sources */,
+				3B3D3E7014BC690281D2F11B /* LedgerStoreTests.swift in Sources */,
+				76C8BB0338D82C41D5A31A76 /* XlsxCodecTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		BE5EB07F8419F29F5E649C20 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A10000000000000000000005 /* Ledger */;
+			targetProxy = 323C3B257A357C9ED069C500 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		C19BB360D63F1BA9F02BAB59 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		88A29AB70C762FCDF6D9A1D3 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		91B8F6FB95707A0AB87A87F1 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 5;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Ledger/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "记账";
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 2.3;
+				PRODUCT_BUNDLE_IDENTIFIER = local.jizhang.ledger;
+				PRODUCT_NAME = Ledger;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		BB071F776B40F4837F61A6A3 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 5;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Ledger/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "记账";
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 2.3;
+				PRODUCT_BUNDLE_IDENTIFIER = local.jizhang.ledger;
+				PRODUCT_NAME = Ledger;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		1CD6F2168A0DAE0628DDD709 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 5;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 2.3;
+				PRODUCT_BUNDLE_IDENTIFIER = local.jizhang.ledger.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Ledger.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Ledger";
+			};
+			name = Debug;
+		};
+		804C6C12DD7ADD7F19F0611C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 5;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 2.3;
+				PRODUCT_BUNDLE_IDENTIFIER = local.jizhang.ledger.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Ledger.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Ledger";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		7EF2517A8FE63F4681EC5EEA /* Build configuration list for PBXProject "记账" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C19BB360D63F1BA9F02BAB59 /* Debug */,
+				88A29AB70C762FCDF6D9A1D3 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		5505F9AF814A7F0992DE2402 /* Build configuration list for PBXNativeTarget "Ledger" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				91B8F6FB95707A0AB87A87F1 /* Debug */,
+				BB071F776B40F4837F61A6A3 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		E5A230C5C352779E4F6499D2 /* Build configuration list for PBXNativeTarget "LedgerTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1CD6F2168A0DAE0628DDD709 /* Debug */,
+				804C6C12DD7ADD7F19F0611C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = A10000000000000000000001 /* Project object */;
+}
