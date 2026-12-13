@@ -132,7 +132,7 @@ pip install -r windows/requirements.txt
 
 # 或自行打包单文件 exe
 cd windows
-python -m PyInstaller --noconfirm --clean --onefile --windowed --name 记账 --distpath dist --workpath build\pyi --specpath build --icon web\icon.ico --add-data "web;web" --hidden-import openpyxl --exclude-module tkinter launch.py
+python -m PyInstaller --noconfirm --clean --onefile --windowed --name 记账 --distpath dist --workpath build\pyi --icon web\icon.ico --add-data "web;web" --hidden-import openpyxl --exclude-module tkinter launch.py
 ```
 
 ---

@@ -50,6 +50,8 @@ jobs:
         working-directory: windows
         run: |
           $exeBase = "Ledger-${{ steps.meta.outputs.ver }}-Windows-x64"
+          $webDir = (Resolve-Path "web").Path
+          $iconFile = (Resolve-Path "web\icon.ico").Path
           python -m PyInstaller `
             --noconfirm `
             --clean `
@@ -58,12 +60,13 @@ jobs:
             --name "$exeBase" `
             --distpath dist `
             --workpath build\pyi `
-            --specpath build `
-            --icon web\icon.ico `
-            --add-data "web;web" `
+            --specpath . `
+            --icon "$iconFile" `
+            --add-data "${webDir};web" `
             --hidden-import openpyxl `
             --exclude-module tkinter `
             launch.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Get-Item "dist\$exeBase.exe" | Format-List Name, Length
 
       - name: Upload Windows exe to GitHub Release
