@@ -14,6 +14,56 @@
   <array>
     <string>_ledger._tcp</string>
   </array>
+  <key>CFBundleURLTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleTypeRole</key>
+      <string>Editor</string>
+      <key>CFBundleURLName</key>
+      <string>local.jizhang.ledger.url</string>
+      <key>CFBundleURLSchemes</key>
+      <array>
+        <string>jizhang</string>
+      </array>
+    </dict>
+  </array>
+  <key>UIApplicationShortcutItems</key>
+  <array>
+    <dict>
+      <key>UIApplicationShortcutItemType</key>
+      <string>local.jizhang.quick.expense</string>
+      <key>UIApplicationShortcutItemTitle</key>
+      <string>记一笔支出</string>
+      <key>UIApplicationShortcutItemSubtitle</key>
+      <string>0.3 秒直达一屏记账面板</string>
+      <key>UIApplicationShortcutItemIconSymbolName</key>
+      <string>minus.circle.fill</string>
+    </dict>
+    <dict>
+      <key>UIApplicationShortcutItemType</key>
+      <string>local.jizhang.quick.income</string>
+      <key>UIApplicationShortcutItemTitle</key>
+      <string>记一笔收入</string>
+      <key>UIApplicationShortcutItemIconSymbolName</key>
+      <string>plus.circle.fill</string>
+    </dict>
+    <dict>
+      <key>UIApplicationShortcutItemType</key>
+      <string>local.jizhang.quick.transfer</string>
+      <key>UIApplicationShortcutItemTitle</key>
+      <string>记一笔转账</string>
+      <key>UIApplicationShortcutItemIconSymbolName</key>
+      <string>arrow.left.arrow.right.circle.fill</string>
+    </dict>
+    <dict>
+      <key>UIApplicationShortcutItemType</key>
+      <string>local.jizhang.quick.reimburse</string>
+      <key>UIApplicationShortcutItemTitle</key>
+      <string>查看待报销</string>
+      <key>UIApplicationShortcutItemIconSymbolName</key>
+      <string>clock.badge.exclamationmark</string>
+    </dict>
+  </array>
   <key>CFBundleDocumentTypes</key>
   <array>
     <dict>

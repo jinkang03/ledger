@@ -37,6 +37,12 @@ public struct SettingsView: View {
                     } label: {
                         Label("自定义总览板块顺序", systemImage: "square.grid.2x2")
                     }
+
+                    NavigationLink {
+                        ShortcutsGuideView()
+                    } label: {
+                        Label("快捷指令、桌面入口与 URL 直达", systemImage: "bolt.horizontal.circle.fill")
+                    }
                 }
 
                 Section("账本与分类") {
@@ -361,6 +367,105 @@ public struct CategoryManagementView: View {
         .sheet(item: $editTarget) { target in
             CategoryStyleEditorSheet(isExpense: target.isExpense, originalName: target.originalName)
         }
+    }
+}
+
+// MARK: - Shortcuts & Quick Entry Guide View
+
+public struct ShortcutsGuideView: View {
+    @Environment(AppState.self) private var appState
+
+    public init() {}
+
+    private let urlLinks: [(title: String, subtitle: String, url: String)] = [
+        ("直达记支出", "打开即落在一屏支出面板", "jizhang://add?type=expense"),
+        ("直达记收入", "打开即落在收入面板", "jizhang://add?type=income"),
+        ("直达记转账", "打开即落在账户转账面板", "jizhang://add?type=transfer"),
+        ("直达待报销", "集中查看全账本待报销清单", "jizhang://reimburse"),
+        ("直达预算页", "查看本月总预算与日均额度", "jizhang://budget")
+    ]
+
+    public var body: some View {
+        List {
+            Section {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("推荐组合：快捷指令桌面小组件 + 背面轻点 / 操作按钮")
+                        .font(.subheadline.weight(.semibold))
+                    Text("在 iOS 桌面长按空白处添加系统自带的「快捷指令」小组件，即可把「打开记一笔」「记支出」「记收入」「模板记账」「查本月结余」直接放到主屏幕，无需额外插件权限，任何自签名证书都 100% 稳定。")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .padding(.vertical, 4)
+
+                Button {
+                    if let url = URL(string: "shortcuts://") {
+                        UIApplication.shared.open(url)
+                    }
+                } label: {
+                    Label("打开系统「快捷指令」App 配置", systemImage: "arrow.up.forward.app.fill")
+                        .fontWeight(.semibold)
+                }
+            } header: {
+                Text("最佳实践")
+            }
+
+            Section("内置 6 项快捷指令（已支持真实分类与账户选择）") {
+                guideRow(icon: "bolt.circle.fill", tint: .blue, title: "打开记一笔（推荐主力）", desc: "0.3 秒直达一屏记账面板，算式/分类/账户/备注/待报销全在一屏完成")
+                guideRow(icon: "minus.circle.fill", tint: AppTheme.expenseColor, title: "记支出（完整交互版）", desc: "依次弹窗选金额 → 真实分类（带图标）→ 真实账户（带余额），回执卡片展示剩余预算")
+                guideRow(icon: "plus.circle.fill", tint: AppTheme.incomeColor, title: "记收入（完整交互版）", desc: "依次弹窗选金额 → 真实收入分类 → 入账账户，回执卡片展示总净资产")
+                guideRow(icon: "arrow.left.arrow.right.circle.fill", tint: AppTheme.transferColor, title: "记转账", desc: "弹窗选金额、转出账户与转入账户，不虚增当月收支")
+                guideRow(icon: "star.circle.fill", tint: .orange, title: "模板记账", desc: "直接从「常用模板」里一键入账（适合咖啡、通勤等高频固定支出）")
+                guideRow(icon: "chart.pie.fill", tint: .teal, title: "查本月结余", desc: "弹出原生可视化卡片，一眼看本月结余、储蓄率、预算进度与待报销")
+            }
+
+            Section("桌面长按 App 图标") {
+                Text("在 iPhone 主屏幕长按「记账」图标，可直接点选「记一笔支出」「记一笔收入」「记一笔转账」或「查看待报销」。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            Section("自定义 URL Scheme（轻点复制，可用于自动化）") {
+                ForEach(urlLinks, id: \.url) { item in
+                    Button {
+                        UIPasteboard.general.string = item.url
+                        Haptics.selection()
+                        appState.showToast("已复制 \(item.url)")
+                    } label: {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(item.title)
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(.primary)
+                                Text(item.subtitle)
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Text(item.url)
+                                .font(.system(.caption2, design: .monospaced))
+                                .foregroundStyle(Color.accentColor)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        .navigationTitle("快捷记账与桌面入口")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func guideRow(icon: String, tint: Color, title: String, desc: String) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: icon)
+                .font(.title3)
+                .foregroundStyle(tint)
+                .frame(width: 26)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.subheadline.weight(.semibold))
+                Text(desc).font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .padding(.vertical, 2)
     }
 }
 

@@ -1,7 +1,39 @@
 import SwiftUI
+import UIKit
+
+@MainActor
+final class LedgerSceneDelegate: NSObject, UIWindowSceneDelegate {
+    func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
+        if let item = connectionOptions.shortcutItem {
+            QuickActionRouter.shared.handleShortcutType(item.type)
+        }
+    }
+
+    func windowScene(_ windowScene: UIWindowScene, performActionFor shortcutItem: UIApplicationShortcutItem, completionHandler: @escaping (Bool) -> Void) {
+        let handled = QuickActionRouter.shared.handleShortcutType(shortcutItem.type)
+        completionHandler(handled)
+    }
+}
+
+@MainActor
+final class LedgerAppDelegate: NSObject, UIApplicationDelegate {
+    func application(
+        _ application: UIApplication,
+        configurationForConnecting connectingSceneSession: UISceneSession,
+        options: UIScene.ConnectionOptions
+    ) -> UISceneConfiguration {
+        if let item = options.shortcutItem {
+            QuickActionRouter.shared.handleShortcutType(item.type)
+        }
+        let config = UISceneConfiguration(name: nil, sessionRole: connectingSceneSession.role)
+        config.delegateClass = LedgerSceneDelegate.self
+        return config
+    }
+}
 
 @main
 struct LedgerApp: App {
+    @UIApplicationDelegateAdaptor(LedgerAppDelegate.self) private var appDelegate
     @State private var appState = AppState()
     @Environment(\.scenePhase) private var scenePhase
 
@@ -19,7 +51,9 @@ struct LedgerApp: App {
                     }
                 }
                 .onOpenURL { url in
-                    appState.handleIncomingFileURL(url)
+                    if !QuickActionRouter.shared.handleURL(url) {
+                        appState.handleIncomingFileURL(url)
+                    }
                 }
                 .onChange(of: scenePhase) { _, newPhase in
                     switch newPhase {

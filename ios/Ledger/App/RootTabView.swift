@@ -3,6 +3,7 @@ import UniformTypeIdentifiers
 
 public struct RootTabView: View {
     @Environment(AppState.self) private var appState
+    private let quickRouter = QuickActionRouter.shared
 
     public init() {}
 
@@ -112,6 +113,37 @@ public struct RootTabView: View {
             case .failure(let error):
                 state.showToast("未选择文件：\(error.localizedDescription)", isError: true)
             }
+        }
+        .onChange(of: quickRouter.pendingRoute) { _, _ in
+            drainPendingQuickRoute()
+        }
+        .onChange(of: state.isLoaded) { _, _ in
+            drainPendingQuickRoute()
+        }
+        .onChange(of: state.isUnlocked) { _, _ in
+            drainPendingQuickRoute()
+        }
+        .onAppear {
+            drainPendingQuickRoute()
+        }
+    }
+
+    private func drainPendingQuickRoute() {
+        guard appState.isLoaded, appState.isUnlocked else { return }
+        guard let route = quickRouter.consume() else { return }
+        Haptics.light()
+        switch route {
+        case .quickEntry(let txType):
+            appState.activeSheet = .quickEntry(editing: nil, initialType: txType)
+        case .budget:
+            appState.activeSheet = nil
+            appState.selectedTab = .budget
+        case .reimbursePending:
+            appState.activeSheet = nil
+            appState.jumpToLedger(type: .reimbursePending, ignorePeriod: true)
+        case .assets:
+            appState.activeSheet = nil
+            appState.selectedTab = .assets
         }
     }
 

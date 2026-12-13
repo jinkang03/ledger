@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-v2.3-007aff?style=flat-square" alt="Version v2.3" />
+  <img src="https://img.shields.io/badge/Version-v2.4-007aff?style=flat-square" alt="Version v2.4" />
   <img src="https://img.shields.io/badge/iOS-26%2B%20SwiftUI-111111?style=flat-square&logo=apple" alt="iOS 26+" />
   <img src="https://img.shields.io/badge/macOS-15%2B%20Universal%20(x64%20%2B%20arm64)-111111?style=flat-square&logo=apple" alt="macOS Universal" />
   <img src="https://img.shields.io/badge/Windows-x64%20Standalone-0078d4?style=flat-square&logo=windows" alt="Windows" />
@@ -22,17 +22,17 @@
 
 ---
 
-## 下载各端发行版（v2.3）
+## 下载各端发行版（v2.4）
 
 前往 [**Releases 页面**](https://github.com/jinkang03/ledger/releases/latest) 直接下载对应平台成品：
 
 | 平台 | 发行版文件 | 适用设备与系统 | 安装说明 |
 | :--- | :--- | :--- | :--- |
-| **iOS** | `Ledger-2.3-iOS-arm64.ipa` | iPhone / iPad（iOS 26 / 27，arm64） | 未签名 Release IPA，使用 Xcode / AltStore / SideStore / Sideloadly / 巨魔等工具自签名安装 |
+| **iOS** | `Ledger-2.4-iOS-arm64.ipa` | iPhone / iPad（iOS 26 / 27，arm64） | 未签名 Release IPA，使用 Xcode / LCSign / AltStore / SideStore / Sideloadly / 巨魔等工具自签名安装 |
 | **macOS 通用版** | `Ledger-2.3-macOS-Universal.dmg` | Intel & Apple Silicon 通用（macOS 15+） | 推荐：打开 DMG 拖入「应用程序」即可 |
 | **macOS Intel** | `Ledger-2.3-macOS-Intel-x64.dmg` | Intel x64 Mac（macOS 15+） | 体积更小的 Intel 单架构版 |
 | **macOS M 芯片** | `Ledger-2.3-macOS-AppleSilicon-arm64.dmg` | Apple Silicon M1–M4 Mac（macOS 15+） | 体积更小的 ARM64 单架构版 |
-| **Windows** | `Ledger-2.3-Windows-x64.exe` | Windows 10 / 11（64 位） | 单文件绿色免安装，双击即用，账本自动保存在同目录 `data/ledger.json` |
+| **Windows** | `Ledger-2.4-Windows-x64.exe` | Windows 10 / 11（64 位） | 单文件绿色免安装，双击即用，账本自动保存在同目录 `data/ledger.json` |
 
 > **macOS 首次打开提示「无法验证开发者 / 已损坏」怎么办？**  
 > 本项目为免费自用开源软件，macOS 成品采用 Ad-hoc 本地签名（未购买付费 Apple Developer 证书）。将 `记账.app` 拖入 `/Applications` 后，在终端执行一次以下命令移除下载隔离标记即可正常打开：
@@ -79,7 +79,10 @@
 ### 7. 局域网无缝同步、时光机备份与系统集成
 - **Bonjour 零配置 Wi-Fi 同步**：iPhone 开启局域网同步后，同一 Wi-Fi 下 Mac 端 0.5 秒自动发现设备，输入 4 位临时配对码即可拉取/推送；智能合并内置 **Last-Write-Wins 时间戳裁决与删除墓碑**，避免旧数据覆盖新编辑或已删流水复生。
 - **无损 Excel & 时光机快照**：原生读写 `.xlsx`（无第三方依赖），每日首次改动及导入/清空前自动留存本地 JSON 快照（保留最近 20 份，一键回滚）。
-- **隐私锁与快捷指令**：支持 Face ID / Touch ID / 系统密码锁屏（支持息屏自动重锁与 macOS `⌘L` 手动锁屏）、金额隐私眼模式；iOS 原生支持 Siri 与「快捷指令」动态选取真实账户和分类记账。
+- **隐私锁与极速快捷入口（v2.4 升级）**：
+  - 支持 Face ID / Touch ID / 系统密码锁屏（支持息屏自动重锁与 macOS `⌘L` 手动锁屏）与金额隐私眼模式。
+  - **iOS 完整交互快捷指令 + 原生可视化卡片回执**：内置 6 项快捷指令（`打开记一笔`、`记支出`、`记收入`、`记转账`、`模板记账`、`查本月结余`），运行「记支出 / 记收入 / 记转账」时依次弹窗选择 **金额 → 带图标的真实分类 → 带余额的真实账户**，完成后展示原生 SwiftUI 回执卡片（含剩余预算与日均额度）；可直接放进系统「快捷指令」桌面小组件、操作按钮或背面轻点，无需额外 `.appex` 插件或 App Group 权限，100% 兼容任意自签名证书。
+  - **桌面长按图标菜单 & `jizhang://` URL Scheme**：长按桌面图标直达「记支出 / 记收入 / 记转账 / 待报销」，支持 `jizhang://add?type=expense` 等自动化直达链接。
 
 ---
 
