@@ -5,6 +5,7 @@ import SwiftUI
 
 public struct MacSyncHubView: View {
     @Environment(MacAppState.self) private var appState
+    @Environment(\.colorScheme) private var colorScheme
     @State private var pairingCode = ""
     @State private var remoteSummary: RemoteIPhoneSummary?
     @State private var isBusy = false
@@ -13,6 +14,9 @@ public struct MacSyncHubView: View {
     @State private var bonjour = BonjourSyncBrowser()
 
     public init() {}
+
+    private var accent: Color { appState.accentColor(for: colorScheme) }
+    private var onAccent: Color { appState.onAccentForeground(for: colorScheme) }
 
     public var body: some View {
         @Bindable var state = appState
@@ -25,10 +29,10 @@ public struct MacSyncHubView: View {
                         HStack {
                             Image(systemName: "iphone.and.arrow.left.and.arrow.right")
                                 .font(.title2)
-                                .foregroundStyle(Color.accentColor)
+                                .foregroundStyle(accent)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("直连 iPhone 局域网双向同步").font(.headline)
-                                Text("在 iPhone 端打开「设置 → Wi-Fi 电脑局域网同步」，同 Wi-Fi 下 Mac 会自动发现你的 iPhone，点选后输入 4 位配对码即可。")
+                                Text("在 iPhone 端打开「设置 → 电脑同步」，同 Wi-Fi 下 Mac 会自动发现你的 iPhone，点选后输入 6 位配对码即可。")
                                     .font(.caption).foregroundStyle(.secondary)
                             }
                             Spacer()
@@ -53,21 +57,21 @@ public struct MacSyncHubView: View {
                                         let isPicked = state.lastIPhoneAddress == dev.urlString
                                         Button {
                                             state.lastIPhoneAddress = dev.urlString
-                                            syncStatus = "已选定「\(dev.name)」，请输入 iPhone 上的 4 位配对码后点击连接。"
+                                            syncStatus = "已选定「\(dev.name)」，请输入 iPhone 上的 6 位配对码后点击连接。"
                                         } label: {
                                             HStack(spacing: 6) {
                                                 Image(systemName: "iphone.radiowaves.left.and.right")
-                                                    .foregroundStyle(isPicked ? .white : Color.accentColor)
+                                                    .foregroundStyle(isPicked ? onAccent : accent)
                                                 VStack(alignment: .leading, spacing: 1) {
                                                     Text(dev.name).font(.caption.weight(.semibold))
                                                     Text(dev.urlString).font(.caption2).opacity(0.8)
                                                 }
                                             }
-                                            .foregroundStyle(isPicked ? .white : .primary)
+                                            .foregroundStyle(isPicked ? onAccent : .primary)
                                             .padding(.horizontal, 12).padding(.vertical, 7)
                                             .background(
                                                 RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                                    .fill(isPicked ? Color.accentColor : Color.accentColor.opacity(0.12))
+                                                    .fill(isPicked ? accent : accent.opacity(0.12))
                                             )
                                         }
                                         .buttonStyle(.plain)
@@ -80,14 +84,14 @@ public struct MacSyncHubView: View {
                         HStack(spacing: 12) {
                             TextField("iPhone 地址（如 http://192.168.1.20:54321）", text: $state.lastIPhoneAddress)
                                 .textFieldStyle(.roundedBorder)
-                            TextField("4位配对码", text: $pairingCode)
+                            SecureField("6 位配对码", text: $pairingCode)
                                 .textFieldStyle(.roundedBorder)
                                 .frame(width: 110)
                             Button(isBusy ? "连接中…" : "连接 iPhone") {
                                 connectIPhone()
                             }
                             .adaptivePrimaryButtonStyle()
-                            .disabled(isBusy || state.lastIPhoneAddress.trimmingCharacters(in: .whitespaces).isEmpty || pairingCode.count < 4)
+                            .disabled(isBusy || state.lastIPhoneAddress.trimmingCharacters(in: .whitespaces).isEmpty || pairingCode.count != 6 || !pairingCode.allSatisfy(\.isNumber) || appState.hideAmounts)
                         }
 
                         if let status = syncStatus {
@@ -138,30 +142,34 @@ public struct MacSyncHubView: View {
                     }
                 }
 
-                // Card 2: File Import / Export & Finder
+                // Card 2 & 3: File Import / Export & Optional Mac LAN Server (equal-height cards)
                 HStack(alignment: .top, spacing: 18) {
                     MacCard(padding: 20) {
                         VStack(alignment: .leading, spacing: 12) {
-                            Label("文件导入与无损导出", systemImage: "doc.on.doc.fill").font(.headline)
-                            Text("支持直接把 .json 或 .xlsx 文件拖进本窗口任意位置导入；与 iOS / Windows 端 100% 互通。")
+                            Label("文件导入与导出", systemImage: "doc.on.doc.fill").font(.headline)
+                            Text("拖入 JSON 或 Excel 文件，核对差异后再合并。跨设备备份推荐使用 JSON。")
                                 .font(.caption).foregroundStyle(.secondary)
 
-                            HStack(spacing: 10) {
+                            VStack(alignment: .leading, spacing: 10) {
                                 Button { state.presentImportPanel() } label: {
                                     Label("导入 JSON / Excel (⌘O)", systemImage: "square.and.arrow.down")
                                 }
                                 .adaptivePrimaryButtonStyle()
 
-                                Button { state.exportJSONWithPanel() } label: {
-                                    Label("导出 JSON (⌘⇧E)", systemImage: "doc.badge.arrow.up")
-                                }
-                                .adaptiveSecondaryButtonStyle()
+                                HStack(spacing: 10) {
+                                    Button { state.exportJSONWithPanel() } label: {
+                                        Label("导出 JSON (⌘⇧E)", systemImage: "doc.badge.arrow.up")
+                                    }
+                                    .adaptiveSecondaryButtonStyle()
 
-                                Button { state.exportXLSXWithPanel() } label: {
-                                    Label("导出 Excel (⌘E)", systemImage: "tablecells")
+                                    Button { state.exportXLSXWithPanel() } label: {
+                                        Label("导出 Excel (⌘E)", systemImage: "tablecells")
+                                    }
+                                    .adaptiveSecondaryButtonStyle()
                                 }
-                                .adaptiveSecondaryButtonStyle()
                             }
+
+                            Spacer(minLength: 4)
 
                             Button { state.revealLedgerInFinder() } label: {
                                 Label("在访达（Finder）中显示本地 ledger.json", systemImage: "folder")
@@ -169,13 +177,15 @@ public struct MacSyncHubView: View {
                             .buttonStyle(.link)
                             .font(.subheadline)
                         }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                     }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
 
                     // Card 3: Optional Mac LAN Server (for Windows/Browser access)
                     MacCard(padding: 20) {
                         VStack(alignment: .leading, spacing: 12) {
-                            Label("作为局域网共享端（给其他设备访问）", systemImage: "wifi").font(.headline)
-                            Text("按需临时开启，方便另一台电脑或手机浏览器直接存取当前 Mac 账本，离开页面自动关闭。")
+                            Label("临时共享给其他设备", systemImage: "wifi").font(.headline)
+                            Text("仅在可信局域网使用。浏览器输入配对码后可下载当前账本，上传后需在 Mac 确认。离开本页或 15 分钟后自动停止。")
                                 .font(.caption).foregroundStyle(.secondary)
 
                             if lanServer.isRunning {
@@ -186,43 +196,78 @@ public struct MacSyncHubView: View {
                                     Spacer()
                                     Text("配对码：\(lanServer.pairingCode)")
                                         .font(.headline.weight(.bold)).monospacedDigit()
-                                        .foregroundStyle(Color.accentColor)
+                                        .foregroundStyle(accent)
                                 }
                                 .padding(10)
-                                .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                .background(
+                                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                        .fill(Color.primary.opacity(colorScheme == .dark ? 0.08 : 0.05))
+                                        .overlay(
+                                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                                .strokeBorder(Color.primary.opacity(colorScheme == .dark ? 0.12 : 0.08), lineWidth: 0.75)
+                                        )
+                                )
                             }
 
                             Button(lanServer.isRunning ? "停止本机共享" : "开启临时局域网共享") {
                                 if lanServer.isRunning {
                                     lanServer.stop()
                                 } else {
-                                    let app = appState
+                                    let state = appState
+                                    let servingBook = state.bookID
                                     lanServer.start(
                                         documentProvider: { @Sendable in
-                                            await MainActor.run { app.document }
+                                            await MainActor.run { state.bookID == servingBook && state.canUseBook && !state.hideAmounts ? state.document : LedgerDocument.empty() }
+                                        },
+                                        statusProvider: { @Sendable id in
+                                            await MainActor.run { () -> String? in
+                                                guard state.bookID == servingBook && state.canUseBook, !state.isSceneInactive, !state.hideAmounts else { return nil }
+                                                return state.importStatus(id)
+                                            }
                                         },
                                         onUpload: { @Sendable data, filename in
                                             do {
-                                                try await app.stageImport(data: data, filename: filename)
+                                                guard await MainActor.run(body: { state.bookID == servingBook && state.canUseBook && state.pendingImport == nil && !state.isSceneInactive && !state.hideAmounts }) else { return nil }
+                                                try await state.stageImport(data: data, filename: filename, fromNetwork: true)
+                                                return await MainActor.run { state.pendingImport?.id.uuidString }
                                             } catch {
                                                 await MainActor.run {
-                                                    app.showToast("解析上传文件失败：\(error.localizedDescription)", isError: true)
+                                                    state.showToast("解析上传文件失败：\(error.localizedDescription)", isError: true)
                                                 }
+                                                return nil
                                             }
                                         }
                                     )
+
                                 }
                             }
                             .adaptiveSecondaryButtonStyle()
+                            .disabled(state.hideAmounts || !state.canUseBook)
+                            if state.hideAmounts { Text("金额已隐藏，临时共享已停用。").font(.caption).foregroundStyle(.secondary) }
+                            else { Text(lanServer.statusMessage).font(.caption).foregroundStyle(.secondary) }
+                            Spacer(minLength: 0)
                         }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                     }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 }
+                .fixedSize(horizontal: false, vertical: true)
             }
+            .frame(maxWidth: 1240)
             .padding(24)
+            .frame(maxWidth: .infinity)
         }
         .onAppear {
+            #if !LEDGER_TESTING
             bonjour.start()
+            #endif
         }
+        .onChange(of:appState.lanSyncStopNonce) { _,_ in lanServer.stop() }
+        .onChange(of:appState.hideAmounts) { _,hidden in
+            if hidden { lanServer.stop(); remoteSummary=nil; pairingCode="" }
+        }
+        .onChange(of:pairingCode) { _,_ in remoteSummary=nil }
+        .onChange(of:appState.lastIPhoneAddress) { _,_ in remoteSummary=nil }
         .onDisappear {
             bonjour.stop()
             lanServer.stop()
@@ -234,9 +279,11 @@ public struct MacSyncHubView: View {
         syncStatus = "正在连接 iPhone…"
         let addr = appState.lastIPhoneAddress
         let code = pairingCode
+        let sourceBook = appState.bookID
         Task {
             do {
                 let summary = try await IPhoneSyncClient.fetchSummary(serverAddress: addr, pairingCode: code)
+                guard sourceBook == appState.bookID && appState.canUseBook && !appState.hideAmounts && addr == appState.lastIPhoneAddress && code == pairingCode else { isBusy=false;return }
                 remoteSummary = summary
                 syncStatus = "已成功连接到 iPhone，可随时拉取或推送。"
             } catch {
@@ -252,10 +299,12 @@ public struct MacSyncHubView: View {
         isBusy = true
         let addr = appState.lastIPhoneAddress
         let code = pairingCode
+        let sourceBook = appState.bookID
         Task {
             do {
                 let data = try await IPhoneSyncClient.pullJSON(serverAddress: addr, pairingCode: code)
-                try await appState.stageImport(data: data, filename: "来自 iPhone 的账本.json")
+                guard sourceBook == appState.bookID && appState.canUseBook && !appState.hideAmounts else { isBusy=false;return }
+                try await appState.stageImport(data: data, filename: "来自 iPhone 的账本.json", fromNetwork: true)
             } catch {
                 appState.showToast("拉取失败：\(error.localizedDescription)", isError: true)
             }
@@ -267,9 +316,11 @@ public struct MacSyncHubView: View {
         isBusy = true
         let addr = appState.lastIPhoneAddress
         let code = pairingCode
+        let sourceBook = appState.bookID
         Task {
             do {
                 let data = try await appState.exportJSONData()
+                guard sourceBook == appState.bookID && appState.canUseBook && !appState.hideAmounts else { isBusy=false;return }
                 try await IPhoneSyncClient.pushJSON(data, serverAddress: addr, pairingCode: code)
                 appState.showToast("已推送到 iPhone，请在手机上点击确认导入")
             } catch {
@@ -337,18 +388,24 @@ public struct MacBackupHistoryView: View {
                                         }
                                     } label: {
                                         Image(systemName: "trash")
+                                            .frame(width: 26, height: 26)
                                     }
                                     .buttonStyle(.plain)
                                     .foregroundStyle(.secondary)
+                                    .macHoverHighlight(cornerRadius: 6)
                                 }
-                                .padding(.vertical, 4)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 5)
+                                .macHoverHighlight(cornerRadius: 10)
                                 if info.id != backups.last?.id { Divider() }
                             }
                         }
                     }
                 }
             }
+            .frame(maxWidth: 1240)
             .padding(24)
+            .frame(maxWidth: .infinity)
         }
         .task { backups = await appState.listBackups() }
         .alert("确认恢复此快照？", isPresented: Binding(get: { restoring != nil }, set: { if !$0 { restoring = nil } })) {
@@ -369,74 +426,6 @@ public struct MacBackupHistoryView: View {
 }
 
 // MARK: - Import Diff Preview Sheet
-
-public struct MacImportPreviewSheet: View {
-    @Environment(MacAppState.self) private var appState
-    public let pending: PendingImport
-    @State private var mode: ImportMode = .merge
-    @State private var isApplying = false
-
-    public var body: some View {
-        let diff = pending.diff
-        let isCurrentEmpty = diff.currentTransactionCount == 0 && appState.document.accounts.isEmpty
-
-        VStack(spacing: 0) {
-            HStack {
-                Text("确认导入账本").font(.title3.weight(.bold))
-                Spacer()
-                Button("取消") { appState.pendingImport = nil }
-                Button(isApplying ? "导入中…" : "确认导入") {
-                    isApplying = true
-                    Task {
-                        await appState.applyPendingImport(mode: mode)
-                        isApplying = false
-                    }
-                }
-                .adaptivePrimaryButtonStyle()
-                .disabled(isApplying)
-            }
-            .padding(18)
-
-            Divider()
-
-            Form {
-                Section("文件信息") {
-                    LabeledContent("来源文件", value: diff.sourceName)
-                    LabeledContent("日期范围", value: diff.dateRangeText)
-                    LabeledContent("文件内流水", value: "\(diff.incomingTransactionCount) 笔")
-                    if diff.incomingAllocationsCount > 0 { LabeledContent("资金分配", value: "\(diff.incomingAllocationsCount) 笔") }
-                    if diff.incomingGoalsCount > 0 { LabeledContent("储蓄目标", value: "\(diff.incomingGoalsCount) 个") }
-                }
-
-                Section("差异预览") {
-                    LabeledContent("当前已有流水", value: "\(diff.currentTransactionCount) 笔")
-                    LabeledContent("预计新增流水") {
-                        Text("+\(diff.newTransactionsCount) 笔").fontWeight(.semibold).foregroundStyle(AppTheme.incomeColor)
-                    }
-                    if diff.updatedTransactionsCount > 0 {
-                        LabeledContent("将更新已有流水", value: "\(diff.updatedTransactionsCount) 笔")
-                    }
-                    LabeledContent("重复自动跳过", value: "\(diff.unchangedTransactionsCount) 笔")
-                }
-
-                Section("导入策略") {
-                    Picker("方式", selection: $mode) {
-                        ForEach(ImportMode.allCases, id: \.self) { Text($0.title).tag($0) }
-                    }
-                    .pickerStyle(.radioGroup)
-                    .labelsHidden()
-                }
-            }
-            .formStyle(.grouped)
-        }
-        .frame(width: 480, height: 470)
-        .onAppear {
-            if isCurrentEmpty { mode = .overwrite }
-        }
-    }
-}
-
-// MARK: - Native macOS Settings Window (⌘,)
 
 private struct MacCategoryEditTarget: Identifiable {
     let id = UUID()
@@ -471,6 +460,8 @@ public struct MacSettingsView: View {
 
                 Section("隐私与锁定") {
                     Toggle("启用 \(BiometricLockService.biometryLabel()) / 系统密码应用锁（息屏自动重锁，支持 ⌘L）", isOn: $state.isLockEnabled)
+                        .disabled(!state.isLockEnabled && !BiometricLockService.available)
+                    if !BiometricLockService.available { Text("请先在系统设置中启用 Mac 登录密码。").foregroundStyle(.secondary) }
                     Toggle("默认隐藏金额（隐私眼模式）", isOn: $state.hideAmounts)
                 }
 
@@ -482,9 +473,16 @@ public struct MacSettingsView: View {
                         }
                     }
                     HStack {
-                        Button("打开主题与自定义背景") { state.selectedSection = .theme }
+                        Button("打开主题与自定义背景") {
+                            state.selectedSection = .theme
+                            state.activeSheet = nil
+                        }
+                        .adaptiveSecondaryButtonStyle()
+                        .controlSize(.small)
                         Spacer()
                         Button("自定义总览板块顺序") { state.activeSheet = .homeLayout }
+                            .adaptiveSecondaryButtonStyle()
+                            .controlSize(.small)
                     }
                 }
 
@@ -493,8 +491,12 @@ public struct MacSettingsView: View {
                     LabeledContent("当前记录", value: "\(state.document.transactions.count) 笔流水 · \(state.document.accounts.count) 个账户")
                     HStack {
                         Button("在访达中打开数据目录") { state.revealLedgerInFinder() }
+                            .adaptiveSecondaryButtonStyle()
+                            .controlSize(.small)
                         Spacer()
                         Button("清空为空白账本", role: .destructive) { showResetAlert = true }
+                            .macTintedButtonStyle(AppTheme.expenseColor)
+                            .controlSize(.small)
                     }
                 }
             }
@@ -508,6 +510,7 @@ public struct MacSettingsView: View {
                         Text("支出分类").tag(0)
                         Text("收入分类").tag(1)
                     }
+                    .labelsHidden()
                     .pickerStyle(.segmented)
                     .frame(width: 200)
                     Spacer()
@@ -528,6 +531,8 @@ public struct MacSettingsView: View {
                         newCatName = ""
                         newCatBudget = ""
                     }
+                    .adaptivePrimaryButtonStyle()
+                    .controlSize(.small)
                     .disabled(newCatName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
                 .padding([.horizontal, .top], 16)
@@ -543,12 +548,12 @@ public struct MacSettingsView: View {
                                 }
                                 Text(item.name).fontWeight(.medium)
                                 Spacer()
-                                Text(item.budget > 0 ? "月预算 \(MoneyMath.format(item.budget))" : "未设预算")
+                                Text(item.budget > 0 ? "月预算 \(state.money(item.budget))" : "未设预算")
                                     .font(.caption).foregroundStyle(.secondary)
                                 Button("编辑") {
                                     editCategoryTarget = MacCategoryEditTarget(isExpense: true, originalName: item.name)
                                 }
-                                .buttonStyle(.bordered)
+                                .adaptiveSecondaryButtonStyle()
                                 .controlSize(.small)
                                 Button(role: .destructive) {
                                     state.deleteExpenseCategory(name: item.name)
@@ -572,7 +577,7 @@ public struct MacSettingsView: View {
                                 Button("编辑") {
                                     editCategoryTarget = MacCategoryEditTarget(isExpense: false, originalName: name)
                                 }
-                                .buttonStyle(.bordered)
+                                .adaptiveSecondaryButtonStyle()
                                 .controlSize(.small)
                                 Button(role: .destructive) {
                                     state.deleteIncomeCategory(name: name)
@@ -588,7 +593,7 @@ public struct MacSettingsView: View {
             }
             .tabItem { Label("分类与图标", systemImage: "tag") }
         }
-        .frame(width: 560, height: 430)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .sheet(item: $editCategoryTarget) { target in
             MacCategoryStyleEditorSheet(isExpense: target.isExpense, originalName: target.originalName)
         }
@@ -621,6 +626,8 @@ private struct MacCategoryStyleEditorSheet: View {
                 Text("自定义分类样式与名称").font(.headline)
                 Spacer()
                 Button("取消") { dismiss() }
+                    .adaptiveSecondaryButtonStyle()
+                    .controlSize(.small)
                 Button("保存") {
                     let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
                     let finalName = trimmed.isEmpty ? originalName : trimmed
@@ -635,8 +642,10 @@ private struct MacCategoryStyleEditorSheet: View {
                     dismiss()
                 }
                 .adaptivePrimaryButtonStyle()
+                .controlSize(.small)
             }
             .padding(16)
+            .background(.bar)
             Divider()
 
             ScrollView {

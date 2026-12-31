@@ -1,0 +1,110 @@
+{
+  "accounts" : [
+    {
+      "bank" : "",
+      "id" : "salary",
+      "initialBalance" : 125.43,
+      "name" : "工资卡",
+      "tail" : "",
+      "tint" : "#007aff"
+    },
+    {
+      "bank" : "",
+      "id" : "daily",
+      "name" : "生活卡",
+      "tail" : "",
+      "tint" : "#007aff"
+    },
+    {
+      "bank" : "",
+      "id" : "saving",
+      "name" : "储蓄卡",
+      "tail" : "",
+      "tint" : "#007aff"
+    }
+  ],
+  "allocations" : [
+
+  ],
+  "categoryStyles" : {
+    "交通" : {
+      "icon" : "bus",
+      "tint" : "#5a46cc"
+    }
+  },
+  "deletedIds" : {
+    "tx-deleted" : 1787777700
+  },
+  "expenseCategories" : [
+    {
+      "budget" : 2400,
+      "name" : "生活"
+    },
+    {
+      "budget" : 600,
+      "name" : "交通"
+    }
+  ],
+  "goals" : [
+
+  ],
+  "incomeCategories" : [
+    "工资",
+    "奖金",
+    "兼职",
+    "投资收益",
+    "公积金提取",
+    "其他收入"
+  ],
+  "meta" : {
+    "app" : "记账",
+    "currency" : "CNY",
+    "platforms" : [
+      "ios",
+      "windows"
+    ],
+    "schema" : 1
+  },
+  "settings" : {
+    "hidePing" : false,
+    "monthlyTotalBudget" : 5300
+  },
+  "transactions" : [
+    {
+      "accountId" : "salary",
+      "amount" : 10000,
+      "category" : "工资",
+      "createdAt" : 1798611901.318643,
+      "date" : "2026-12-15",
+      "id" : "tx-salary",
+      "include" : true,
+      "note" : "十二月工资",
+      "type" : "income",
+      "updatedAt" : 1798611901.318643
+    },
+    {
+      "accountId" : "daily",
+      "amount" : 23.12,
+      "category" : "交通",
+      "createdAt" : 1798611901.323458,
+      "date" : "2026-12-16",
+      "id" : "tx-bus",
+      "include" : true,
+      "note" : "通勤",
+      "type" : "expense",
+      "updatedAt" : 1798611901.323458
+    },
+    {
+      "accountId" : "daily",
+      "amount" : 320.5,
+      "category" : "生活",
+      "createdAt" : 1798611901.323501,
+      "date" : "2026-12-17",
+      "id" : "tx-daily",
+      "include" : true,
+      "note" : "每周采购",
+      "type" : "expense",
+      "updatedAt" : 1798611901.323502
+    }
+  ]
+}

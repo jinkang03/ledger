@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-v2.4-007aff?style=flat-square" alt="Version v2.4" />
+  <img src="https://img.shields.io/badge/Version-v3.2.4-007aff?style=flat-square" alt="Version v3.2.4" />
   <img src="https://img.shields.io/badge/iOS-26%2B%20SwiftUI-111111?style=flat-square&logo=apple" alt="iOS 26+" />
   <img src="https://img.shields.io/badge/macOS-15%2B%20Universal%20(x64%20%2B%20arm64)-111111?style=flat-square&logo=apple" alt="macOS Universal" />
   <img src="https://img.shields.io/badge/Windows-x64%20Standalone-0078d4?style=flat-square&logo=windows" alt="Windows" />
@@ -22,17 +22,21 @@
 
 ---
 
-## 下载各端发行版（v2.4）
+## v3.2.4 更新
+
+iOS 和 macOS 同步资金流向树、横排分配卡、按账户汇总和来源展开。iOS 发布基础版，三套 Xcode 工程及 Watch 源码均保留。Windows 下载仍使用 v2.4。详见 [iOS 使用与构建说明](ios/Ledger3.2.1/README.md) 和 [Mac 使用与构建说明](macos/README.md)。
+
+## 下载各端发行版（iOS / macOS v3.2.4）
 
 前往 [**Releases 页面**](https://github.com/jinkang03/ledger/releases/latest) 直接下载对应平台成品：
 
 | 平台 | 发行版文件 | 适用设备与系统 | 安装说明 |
 | :--- | :--- | :--- | :--- |
-| **iOS** | `Ledger-2.4-iOS-arm64.ipa` | iPhone / iPad（iOS 26 / 27，arm64） | 未签名 Release IPA，使用 Xcode / LCSign / AltStore / SideStore / Sideloadly / 巨魔等工具自签名安装 |
-| **macOS 通用版** | `Ledger-2.3-macOS-Universal.dmg` | Intel & Apple Silicon 通用（macOS 15+） | 推荐：打开 DMG 拖入「应用程序」即可 |
-| **macOS Intel** | `Ledger-2.3-macOS-Intel-x64.dmg` | Intel x64 Mac（macOS 15+） | 体积更小的 Intel 单架构版 |
-| **macOS M 芯片** | `Ledger-2.3-macOS-AppleSilicon-arm64.dmg` | Apple Silicon M1–M4 Mac（macOS 15+） | 体积更小的 ARM64 单架构版 |
-| **Windows** | `Ledger-2.4-Windows-x64.exe` | Windows 10 / 11（64 位） | 单文件绿色免安装，双击即用，账本自动保存在同目录 `data/ledger.json` |
+| **iOS** | `Ledger-3.2.4-15-base-unsigned.ipa` | iPhone / iPad（iOS 26 / 27，arm64） | 未签名 Release IPA，使用 Xcode / LCSign / AltStore / SideStore / Sideloadly / 巨魔等工具自签名安装 |
+| **macOS 通用版** | `Ledger-3.2.4-macOS-Universal.dmg` | Intel & Apple Silicon 通用（macOS 15+） | 推荐：打开 DMG 拖入「应用程序」即可 |
+| **macOS Intel** | `Ledger-3.2.4-macOS-Intel-x64.dmg` | Intel x64 Mac（macOS 15+） | 体积更小的 Intel 单架构版 |
+| **macOS M 芯片** | `Ledger-3.2.4-macOS-AppleSilicon-arm64.dmg` | Apple Silicon M1–M4 Mac（macOS 15+） | 体积更小的 ARM64 单架构版 |
+| **Windows** | [Ledger-2.4-Windows-x64.exe](https://github.com/jinkang03/ledger/releases/tag/v2.4) | Windows 10 / 11（64 位） | 单文件绿色免安装，双击即用，账本自动保存在同目录 `data/ledger.json` |
 
 > **macOS 首次打开提示「无法验证开发者 / 已损坏」怎么办？**  
 > 本项目为免费自用开源软件，macOS 成品采用 Ad-hoc 本地签名（未购买付费 Apple Developer 证书）。将 `记账.app` 拖入 `/Applications` 后，在终端执行一次以下命令移除下载隔离标记即可正常打开：
@@ -91,10 +95,7 @@
 ```text
 .
 ├── ios/                        # 纯原生 iOS 26+ SwiftUI 工程（Swift 6，零警告）
-│   ├── 记账.xcodeproj           # Xcode 工程配置（含单元测试 LedgerTests）
-│   ├── Ledger/                 # App、Core Models/Engine/Store、DesignSystem、Features、Intents、Services
-│   ├── LedgerTests/            # 账目精度、报销冲抵、预算、信用卡、合并与 Excel 往返单测
-│   └── 导出ipa.sh               # 使用个人 Apple ID 归档导出自签名 IPA 脚本
+│   └── Ledger3.2.1/             # 3.2.4 源码、三套 Xcode 工程、测试及 MacBuild.sh
 ├── macos/                      # 纯原生 macOS 15+ SwiftUI 工程（Intel x64 + Apple Silicon arm64）
 │   ├── LedgerMac/              # 与 iOS 同源 Core 引擎 + 桌面端专属三栏/Bento/快捷键 UI
 │   └── 打包mac版.sh             # 一键编译 Intel x64 / arm64 / Universal 3 份 DMG 与 .app
@@ -111,13 +112,13 @@
 ## 从源码构建
 
 ### iOS 端（需要 macOS + Xcode 26+）
-1. 用 Xcode 打开 `ios/记账.xcodeproj`，在 **Signing & Capabilities** 中选择你的 Apple ID（免费个人账号即可自签名安装到自己的 iPhone）。
+1. 用 Xcode 打开 `ios/Ledger3.2.1/记账.xcodeproj`，在 **Signing & Capabilities** 中选择你的 Apple ID（免费个人账号即可自签名安装到自己的 iPhone）。
 2. 连接 iPhone 后直接点击 **Run**，或在终端打包 IPA：
    ```bash
-   cd ios
-   TEAM_ID=你的10位TeamID bash 导出ipa.sh
+   cd ios/Ledger3.2.1
+   FLAVOR=base bash MacBuild.sh unsigned
    ```
-   成品将输出到 `ios/build/ipa/`。
+   成品将输出到 `ios/Ledger3.2.1/build/`。
 
 ### macOS 端（需要 macOS + Xcode Command Line Tools）
 一行命令同时编译 **Intel x64**、**Apple Silicon arm64** 与 **Universal 通用版** 3 份 `.dmg` 及可直接双击运行的 `记账.app`：

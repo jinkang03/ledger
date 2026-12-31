@@ -6,7 +6,7 @@ public enum MoneyMath {
     /// Converts a currency amount to integer cents to avoid floating-point drift.
     public static func toCents(_ value: Double) -> Int64 {
         guard value.isFinite else { return 0 }
-        return Int64((value * 100.0).rounded())
+        return Int64((min(9_999_999_999.99, max(-9_999_999_999.99, value)) * 100.0).rounded())
     }
 
     public static func fromCents(_ cents: Int64) -> Double {
@@ -26,7 +26,7 @@ public enum MoneyMath {
         guard !cleaned.isEmpty, let value = Double(cleaned), value.isFinite, value > 0, value <= 999_999_999.99 else {
             return nil
         }
-        return round2(value)
+        return round2(value) > 0 ? round2(value) : nil
     }
 
     public static func format(_ value: Double, signed: Bool = false, hidden: Bool = false) -> String {
@@ -175,6 +175,21 @@ public enum LedgerDate {
         }
         return range.count
     }
+
+    public static func clampedISO(year: Int, month: Int, day: Int) -> String {
+        let cal = Calendar(identifier: .gregorian)
+        let maxDay = daysInMonth(year: year, month: month, calendar: cal)
+        let clamped = min(max(day, 1), maxDay)
+        return String(format: "%04d-%02d-%02d", year, month, clamped)
+    }
+
+    public static func addMonths(_ delta: Int, toYearMonth ym: String) -> (year: Int, month: Int)? {
+        let parts = ym.split(separator: "-")
+        guard parts.count == 2, let y = Int(parts[0]), let m = Int(parts[1]), (1...12).contains(m) else { return nil }
+        let total = y * 12 + (m - 1) + delta
+        guard total >= 12 else { return nil }
+        return (total / 12, (total % 12) + 1)
+    }
 }
 
 // MARK: - Core Schema 1 Models (Backward Compatible)
@@ -194,6 +209,7 @@ public struct LedgerDocument: Codable, Equatable, Sendable {
     public var categoryStyles: [String: CategoryStyle]
     /// Soft-delete tombstones (`recordId -> deletedAt timestamp`) to prevent resurrection during cross-device merge.
     public var deletedIds: [String: Double]
+    var plan = FinancePlan()
 
     public init(
         meta: LedgerMeta = LedgerMeta(),
@@ -224,27 +240,29 @@ public struct LedgerDocument: Codable, Equatable, Sendable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case meta, settings, accounts, incomeCategories, expenseCategories, goals, transactions, allocations, templates, recurringRules, categoryStyles, deletedIds
+        case meta, settings, accounts, incomeCategories, expenseCategories, goals, transactions, allocations, templates, recurringRules, categoryStyles, deletedIds, plan
     }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        self.meta = (try? c.decode(LedgerMeta.self, forKey: .meta)) ?? LedgerMeta()
-        self.settings = (try? c.decode(LedgerSettings.self, forKey: .settings)) ?? LedgerSettings()
-        self.accounts = (try? c.decode([Account].self, forKey: .accounts)) ?? []
-        self.incomeCategories = (try? c.decode([String].self, forKey: .incomeCategories)) ?? Self.defaultIncomeCategories
-        self.expenseCategories = (try? c.decode([ExpenseCategory].self, forKey: .expenseCategories)) ?? Self.defaultExpenseCategories
-        self.goals = (try? c.decode([SavingsGoal].self, forKey: .goals)) ?? []
+        self.meta = try c.decodeIfPresent(LedgerMeta.self, forKey: .meta) ?? LedgerMeta()
+        self.settings = try c.decodeIfPresent(LedgerSettings.self, forKey: .settings) ?? LedgerSettings()
+        self.accounts = try c.decodeIfPresent([Account].self, forKey: .accounts) ?? []
+        self.incomeCategories = try c.decodeIfPresent([String].self, forKey: .incomeCategories) ?? Self.defaultIncomeCategories
+        self.expenseCategories = try c.decodeIfPresent([ExpenseCategory].self, forKey: .expenseCategories) ?? Self.defaultExpenseCategories
+        self.goals = try c.decodeIfPresent([SavingsGoal].self, forKey: .goals) ?? []
+        self.plan = try c.decodeIfPresent(FinancePlan.self, forKey: .plan) ?? FinancePlan()
         self.transactions = try c.decode([Transaction].self, forKey: .transactions)
-        self.allocations = (try? c.decode([Allocation].self, forKey: .allocations)) ?? []
-        self.templates = (try? c.decode([TransactionTemplate].self, forKey: .templates)) ?? []
-        self.recurringRules = (try? c.decode([RecurringRule].self, forKey: .recurringRules)) ?? []
-        self.categoryStyles = (try? c.decode([String: CategoryStyle].self, forKey: .categoryStyles)) ?? [:]
-        self.deletedIds = (try? c.decode([String: Double].self, forKey: .deletedIds)) ?? [:]
+        self.allocations = try c.decodeIfPresent([Allocation].self, forKey: .allocations) ?? []
+        self.templates = try c.decodeIfPresent([TransactionTemplate].self, forKey: .templates) ?? []
+        self.recurringRules = try c.decodeIfPresent([RecurringRule].self, forKey: .recurringRules) ?? []
+        self.categoryStyles = try c.decodeIfPresent([String: CategoryStyle].self, forKey: .categoryStyles) ?? [:]
+        self.deletedIds = try c.decodeIfPresent([String: Double].self, forKey: .deletedIds) ?? [:]
     }
 
     public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(plan, forKey: .plan)
         try c.encode(meta, forKey: .meta)
         try c.encode(settings, forKey: .settings)
         try c.encode(accounts, forKey: .accounts)
@@ -343,11 +361,11 @@ public struct LedgerMeta: Codable, Equatable, Sendable {
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        self.schema = (try? c.decode(Int.self, forKey: .schema)) ?? 1
-        self.app = (try? c.decode(String.self, forKey: .app)) ?? "记账"
-        self.currency = (try? c.decode(String.self, forKey: .currency)) ?? "CNY"
-        self.platforms = (try? c.decode([String].self, forKey: .platforms)) ?? ["ios", "windows"]
-        self.source = try? c.decodeIfPresent(String.self, forKey: .source)
+        self.schema = try c.decodeIfPresent(Int.self, forKey: .schema) ?? 1
+        self.app = try c.decodeIfPresent(String.self, forKey: .app) ?? "记账"
+        self.currency = try c.decodeIfPresent(String.self, forKey: .currency) ?? "CNY"
+        self.platforms = try c.decodeIfPresent([String].self, forKey: .platforms) ?? ["ios", "windows"]
+        self.source = try c.decodeIfPresent(String.self, forKey: .source)
     }
 }
 
@@ -371,8 +389,8 @@ public struct LedgerSettings: Codable, Equatable, Sendable {
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        self.hidePing = (try? c.decode(Bool.self, forKey: .hidePing)) ?? false
-        if let raw = try? c.decodeIfPresent(Double.self, forKey: .monthlyTotalBudget), raw > 0 {
+        self.hidePing = try c.decodeIfPresent(Bool.self, forKey: .hidePing) ?? false
+        if let raw = try c.decodeIfPresent(Double.self, forKey: .monthlyTotalBudget), raw > 0 {
             self.monthlyTotalBudget = MoneyMath.round2(raw)
         } else {
             self.monthlyTotalBudget = nil
@@ -409,6 +427,7 @@ public struct Account: Codable, Identifiable, Equatable, Hashable, Sendable {
     public var initialBalance: Double?
     public var kind: AccountKind?
     public var archived: Bool?
+    public var savingsOnly: Bool?
     /// Optional credit limit for credit accounts (CNY).
     public var creditLimit: Double?
     /// Optional monthly billing statement day (1...31) for credit accounts.
@@ -447,26 +466,27 @@ public struct Account: Codable, Identifiable, Equatable, Hashable, Sendable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case id, name, bank, tail, tint, initialBalance, kind, archived, creditLimit, statementDay, dueDay
+        case id, name, bank, tail, tint, initialBalance, kind, archived, savingsOnly, creditLimit, statementDay, dueDay
     }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         self.id = try c.decode(String.self, forKey: .id)
         self.name = try c.decode(String.self, forKey: .name)
-        self.bank = (try? c.decode(String.self, forKey: .bank)) ?? ""
-        self.tail = (try? c.decode(String.self, forKey: .tail)) ?? ""
-        self.tint = (try? c.decode(String.self, forKey: .tint)) ?? "#007aff"
-        self.initialBalance = try? c.decodeIfPresent(Double.self, forKey: .initialBalance)
-        self.kind = try? c.decodeIfPresent(AccountKind.self, forKey: .kind)
-        self.archived = try? c.decodeIfPresent(Bool.self, forKey: .archived)
-        if let lim = try? c.decodeIfPresent(Double.self, forKey: .creditLimit), lim > 0 {
+        self.bank = try c.decodeIfPresent(String.self, forKey: .bank) ?? ""
+        self.tail = try c.decodeIfPresent(String.self, forKey: .tail) ?? ""
+        self.tint = try c.decodeIfPresent(String.self, forKey: .tint) ?? "#007aff"
+        self.initialBalance = try c.decodeIfPresent(Double.self, forKey: .initialBalance)
+        self.kind = try c.decodeIfPresent(AccountKind.self, forKey: .kind)
+        self.archived = try c.decodeIfPresent(Bool.self, forKey: .archived)
+        self.savingsOnly = try c.decodeIfPresent(Bool.self, forKey: .savingsOnly)
+        if let lim = try c.decodeIfPresent(Double.self, forKey: .creditLimit), lim > 0 {
             self.creditLimit = MoneyMath.round2(lim)
         } else {
             self.creditLimit = nil
         }
-        self.statementDay = (try? c.decodeIfPresent(Int.self, forKey: .statementDay)).flatMap { (1...31).contains($0) ? $0 : nil }
-        self.dueDay = (try? c.decodeIfPresent(Int.self, forKey: .dueDay)).flatMap { (1...31).contains($0) ? $0 : nil }
+        self.statementDay = (try c.decodeIfPresent(Int.self, forKey: .statementDay)).flatMap { (1...31).contains($0) ? $0 : nil }
+        self.dueDay = (try c.decodeIfPresent(Int.self, forKey: .dueDay)).flatMap { (1...31).contains($0) ? $0 : nil }
     }
 
     public var effectiveInitialBalance: Double {
@@ -503,7 +523,7 @@ public struct ExpenseCategory: Codable, Identifiable, Equatable, Hashable, Senda
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         self.name = try c.decode(String.self, forKey: .name)
-        let rawBudget = (try? c.decode(Double.self, forKey: .budget)) ?? 0
+        let rawBudget = try c.decodeIfPresent(Double.self, forKey: .budget) ?? 0
         self.budget = MoneyMath.round2(max(0, rawBudget))
     }
 }
@@ -513,6 +533,8 @@ public struct SavingsGoal: Codable, Identifiable, Equatable, Hashable, Sendable 
     public var name: String
     public var target: Double
     public var due: String
+    public var savingsAccountsOnly: Bool? = nil
+    public var monthlyCents: Int64? = nil
     /// Optional account ID; when nil, progress tracks global net worth.
     public var accountId: String?
 
@@ -531,16 +553,18 @@ public struct SavingsGoal: Codable, Identifiable, Equatable, Hashable, Sendable 
     }
 
     enum CodingKeys: String, CodingKey {
-        case id, name, target, due, accountId
+        case id, name, target, due, accountId, monthlyCents, savingsAccountsOnly
     }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        self.id = (try? c.decode(String.self, forKey: .id)) ?? ("g-" + UUID().uuidString.prefix(8).lowercased())
-        self.name = (try? c.decode(String.self, forKey: .name)) ?? "储蓄目标"
-        self.target = MoneyMath.round2(max(0, (try? c.decode(Double.self, forKey: .target)) ?? 0))
-        self.due = LedgerDate.normalize((try? c.decode(String.self, forKey: .due)) ?? "")
-        self.accountId = try? c.decodeIfPresent(String.self, forKey: .accountId)
+        self.savingsAccountsOnly = try c.decodeIfPresent(Bool.self, forKey: .savingsAccountsOnly)
+        self.monthlyCents = try c.decodeIfPresent(Int64.self, forKey: .monthlyCents)
+        self.id = try c.decodeIfPresent(String.self, forKey: .id) ?? ("g-" + UUID().uuidString.prefix(8).lowercased())
+        self.name = try c.decodeIfPresent(String.self, forKey: .name) ?? "储蓄目标"
+        self.target = MoneyMath.round2(max(0, try c.decodeIfPresent(Double.self, forKey: .target) ?? 0))
+        self.due = LedgerDate.normalize(try c.decodeIfPresent(String.self, forKey: .due) ?? "")
+        self.accountId = try c.decodeIfPresent(String.self, forKey: .accountId)
     }
 }
 
@@ -592,6 +616,16 @@ public struct Transaction: Codable, Identifiable, Equatable, Hashable, Sendable 
     public var refundForTxId: String?
     /// Optional expense category that this `.income` transaction offsets (refund / reimbursement).
     public var offsetExpenseCategory: String?
+    var balanceOnly: Bool?
+    var receipt: String?
+    var foreignInfo: String?
+    var paymentKey: String?
+    /// Original expense category preserved when linking an existing ordinary expense to a loan installment, so unlinking restores it cleanly.
+    var originalCategoryBeforeLoanLink: String?
+    var fixedRule: String?
+    var sourceAllocation: String?
+    /// Optional planned/future transaction marker: excluded from actual balance & stats until confirmed.
+    public var isPendingPlanned: Bool?
 
     public init(
         id: String = "tx-" + UUID().uuidString.lowercased(),
@@ -608,7 +642,8 @@ public struct Transaction: Codable, Identifiable, Equatable, Hashable, Sendable 
         reimburseStatus: ReimburseStatus? = nil,
         reimbursedAmount: Double? = nil,
         refundForTxId: String? = nil,
-        offsetExpenseCategory: String? = nil
+        offsetExpenseCategory: String? = nil,
+        isPendingPlanned: Bool? = nil
     ) {
         self.id = id
         self.date = LedgerDate.normalize(date)
@@ -626,32 +661,45 @@ public struct Transaction: Codable, Identifiable, Equatable, Hashable, Sendable 
         self.refundForTxId = (refundForTxId?.isEmpty == false) ? refundForTxId : nil
         let trimmedOffset = offsetExpenseCategory?.trimmingCharacters(in: .whitespacesAndNewlines)
         self.offsetExpenseCategory = (type == .income && trimmedOffset?.isEmpty == false) ? trimmedOffset : nil
+        self.isPendingPlanned = isPendingPlanned == true ? true : nil
     }
 
     enum CodingKeys: String, CodingKey {
         case id, date, type, category, accountId, toAccountId, amount, note, include, createdAt, updatedAt
-        case reimburseStatus, reimbursedAmount, refundForTxId, offsetExpenseCategory
+        case reimburseStatus, reimbursedAmount, refundForTxId, offsetExpenseCategory, balanceOnly, receipt, foreignInfo, paymentKey, originalCategoryBeforeLoanLink, fixedRule, sourceAllocation, isPendingPlanned
     }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        self.id = (try? c.decode(String.self, forKey: .id)) ?? ("tx-" + UUID().uuidString.lowercased())
+        self.id = try c.decodeIfPresent(String.self, forKey: .id) ?? ("tx-" + UUID().uuidString.lowercased())
+        balanceOnly = try c.decodeIfPresent(Bool.self, forKey: .balanceOnly)
+        receipt = try c.decodeIfPresent(String.self, forKey: .receipt)
+        foreignInfo = try c.decodeIfPresent(String.self, forKey: .foreignInfo)
+        paymentKey = try c.decodeIfPresent(String.self, forKey: .paymentKey)
+        originalCategoryBeforeLoanLink = try c.decodeIfPresent(String.self, forKey: .originalCategoryBeforeLoanLink)
+        fixedRule = try c.decodeIfPresent(String.self, forKey: .fixedRule)
+        sourceAllocation = try c.decodeIfPresent(String.self, forKey: .sourceAllocation)
+        let planned = try c.decodeIfPresent(Bool.self, forKey: .isPendingPlanned)
+        self.isPendingPlanned = planned == true ? true : nil
         let rawDate = try c.decode(String.self, forKey: .date)
         self.date = LedgerDate.normalize(rawDate)
-        let rawType = (try? c.decode(String.self, forKey: .type)) ?? "expense"
-        self.type = TransactionType(rawValue: rawType) ?? .expense
-        self.category = (try? c.decode(String.self, forKey: .category)) ?? (self.type == .transfer ? "转账" : "未分类")
-        self.accountId = (try? c.decode(String.self, forKey: .accountId)) ?? ""
-        self.toAccountId = try? c.decodeIfPresent(String.self, forKey: .toAccountId)
+        let rawType = try c.decode(String.self, forKey: .type)
+        guard let parsedType = TransactionType(rawValue: rawType) else {
+            throw DecodingError.dataCorruptedError(forKey: .type, in: c, debugDescription: "无法识别的流水类型「\(rawType)」")
+        }
+        self.type = parsedType
+        self.category = try c.decodeIfPresent(String.self, forKey: .category) ?? (self.type == .transfer ? "转账" : "未分类")
+        self.accountId = try c.decodeIfPresent(String.self, forKey: .accountId) ?? ""
+        self.toAccountId = try c.decodeIfPresent(String.self, forKey: .toAccountId)
         self.amount = MoneyMath.round2(try c.decode(Double.self, forKey: .amount))
-        self.note = (try? c.decode(String.self, forKey: .note)) ?? ""
-        self.include = (try? c.decode(Bool.self, forKey: .include)) ?? true
-        self.createdAt = try? c.decodeIfPresent(Double.self, forKey: .createdAt)
-        self.updatedAt = try? c.decodeIfPresent(Double.self, forKey: .updatedAt)
-        self.reimburseStatus = try? c.decodeIfPresent(ReimburseStatus.self, forKey: .reimburseStatus)
-        self.reimbursedAmount = try? c.decodeIfPresent(Double.self, forKey: .reimbursedAmount)
-        self.refundForTxId = try? c.decodeIfPresent(String.self, forKey: .refundForTxId)
-        let rawOffset = try? c.decodeIfPresent(String.self, forKey: .offsetExpenseCategory)
+        self.note = try c.decodeIfPresent(String.self, forKey: .note) ?? ""
+        self.include = try c.decodeIfPresent(Bool.self, forKey: .include) ?? true
+        self.createdAt = try c.decodeIfPresent(Double.self, forKey: .createdAt)
+        self.updatedAt = try c.decodeIfPresent(Double.self, forKey: .updatedAt)
+        self.reimburseStatus = try c.decodeIfPresent(ReimburseStatus.self, forKey: .reimburseStatus)
+        self.reimbursedAmount = try c.decodeIfPresent(Double.self, forKey: .reimbursedAmount)
+        self.refundForTxId = try c.decodeIfPresent(String.self, forKey: .refundForTxId)
+        let rawOffset = try c.decodeIfPresent(String.self, forKey: .offsetExpenseCategory)
         let trimmedOffset = rawOffset?.trimmingCharacters(in: .whitespacesAndNewlines)
         self.offsetExpenseCategory = (self.type == .income && trimmedOffset?.isEmpty == false) ? trimmedOffset : nil
     }
@@ -667,6 +715,23 @@ public struct Transaction: Codable, Identifiable, Equatable, Hashable, Sendable 
         type == .income && !(offsetExpenseCategory ?? "").isEmpty
     }
 
+    // Early confirmation can post in December for a January obligation.
+    // Supports both canonical `recurring-<rule>-YYYY-MM` and suffixed `recurring-<rule>-YYYY-MM-<6hex>`.
+    var fixedPeriodMonth: String {
+        if let rule = fixedRule, !rule.isEmpty {
+            let prefix = "recurring-" + rule + "-"
+            if id.hasPrefix(prefix) {
+                let tail = String(id.dropFirst(prefix.count))
+                let ym = String(tail.prefix(7))
+                let boundaryOK = tail.count == 7 || (tail.count > 7 && tail[tail.index(tail.startIndex, offsetBy: 7)] == "-")
+                if ym.count == 7, boundaryOK,
+                   let date = LedgerDate.date(from: ym + "-01"),
+                   String(LedgerDate.isoString(from: date).prefix(7)) == ym { return ym }
+            }
+        }
+        return LedgerDate.yearMonth(of: date)
+    }
+
     public var isReimbursePending: Bool {
         type == .expense && reimburseStatus == .pending
     }
@@ -677,6 +742,10 @@ public struct Transaction: Codable, Identifiable, Equatable, Hashable, Sendable 
 }
 
 public struct Allocation: Codable, Identifiable, Equatable, Hashable, Sendable {
+    var incomeID: String?
+    var draft: Bool?
+    var share: Int64?
+    var takesRemaining: Bool?
     public var id: String
     public var date: String
     public var source: String
@@ -707,19 +776,23 @@ public struct Allocation: Codable, Identifiable, Equatable, Hashable, Sendable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case id, date, source, fromAccountId, toAccountId, amount, note, createdAt
+        case id, date, source, fromAccountId, toAccountId, amount, note, createdAt, incomeID, draft, share, takesRemaining
     }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        self.id = (try? c.decode(String.self, forKey: .id)) ?? ("al-" + UUID().uuidString.lowercased())
-        self.date = LedgerDate.normalize((try? c.decode(String.self, forKey: .date)) ?? LedgerDate.todayISO())
-        self.source = (try? c.decode(String.self, forKey: .source)) ?? ""
-        self.fromAccountId = (try? c.decode(String.self, forKey: .fromAccountId)) ?? ""
-        self.toAccountId = (try? c.decode(String.self, forKey: .toAccountId)) ?? ""
-        self.amount = MoneyMath.round2((try? c.decode(Double.self, forKey: .amount)) ?? 0)
-        self.note = (try? c.decode(String.self, forKey: .note)) ?? ""
-        self.createdAt = try? c.decodeIfPresent(Double.self, forKey: .createdAt)
+        self.incomeID = try c.decodeIfPresent(String.self, forKey: .incomeID)
+        self.draft = try c.decodeIfPresent(Bool.self, forKey: .draft)
+        self.share = try c.decodeIfPresent(Int64.self, forKey: .share)
+        self.takesRemaining = try c.decodeIfPresent(Bool.self, forKey: .takesRemaining)
+        self.id = try c.decodeIfPresent(String.self, forKey: .id) ?? ("al-" + UUID().uuidString.lowercased())
+        self.date = LedgerDate.normalize(try c.decodeIfPresent(String.self, forKey: .date) ?? LedgerDate.todayISO())
+        self.source = try c.decodeIfPresent(String.self, forKey: .source) ?? ""
+        self.fromAccountId = try c.decodeIfPresent(String.self, forKey: .fromAccountId) ?? ""
+        self.toAccountId = try c.decodeIfPresent(String.self, forKey: .toAccountId) ?? ""
+        self.amount = MoneyMath.round2(try c.decodeIfPresent(Double.self, forKey: .amount) ?? 0)
+        self.note = try c.decodeIfPresent(String.self, forKey: .note) ?? ""
+        self.createdAt = try c.decodeIfPresent(Double.self, forKey: .createdAt)
     }
 }
 
@@ -754,6 +827,25 @@ public struct TransactionTemplate: Codable, Identifiable, Equatable, Hashable, S
     }
 }
 
+public enum RecurringPeriodStatus: String, Codable, Equatable, Hashable, Sendable {
+    case pending
+    case confirmed
+    case skipped
+    case overdue
+}
+
+public struct RecurringPeriodRecord: Codable, Equatable, Hashable, Sendable {
+    public var status: RecurringPeriodStatus
+    public var txId: String?
+    public var updatedAt: Double
+
+    public init(status: RecurringPeriodStatus, txId: String? = nil, updatedAt: Double = Date().timeIntervalSince1970) {
+        self.status = status
+        self.txId = txId
+        self.updatedAt = updatedAt
+    }
+}
+
 public struct RecurringRule: Codable, Identifiable, Equatable, Hashable, Sendable {
     public var id: String
     public var title: String
@@ -765,8 +857,13 @@ public struct RecurringRule: Codable, Identifiable, Equatable, Hashable, Sendabl
     public var amount: Double
     public var note: String
     public var enabled: Bool
-    /// Stores the last YYYY-MM when this rule was confirmed or skipped.
+    /// Stores the last YYYY-MM when this rule was confirmed or skipped (backward-compatible).
     public var lastHandledMonth: String?
+    /// YYYY-MM when this rule started tracking; nil on legacy 3.0 rules so ancient history is never backfilled as overdue.
+    public var createdMonth: String?
+    public var pausedFromMonth: String? = nil
+    /// Per-period status map keyed by YYYY-MM (`pending`, `confirmed`, `skipped`, `overdue`).
+    public var periodStates: [String: RecurringPeriodRecord]?
 
     public init(
         id: String = "rec-" + UUID().uuidString.prefix(8).lowercased(),
@@ -779,7 +876,9 @@ public struct RecurringRule: Codable, Identifiable, Equatable, Hashable, Sendabl
         amount: Double,
         note: String = "",
         enabled: Bool = true,
-        lastHandledMonth: String? = nil
+        lastHandledMonth: String? = nil,
+        createdMonth: String? = nil,
+        periodStates: [String: RecurringPeriodRecord]? = nil
     ) {
         self.id = id
         self.title = title
@@ -792,5 +891,56 @@ public struct RecurringRule: Codable, Identifiable, Equatable, Hashable, Sendabl
         self.note = note
         self.enabled = enabled
         self.lastHandledMonth = lastHandledMonth
+        self.createdMonth = createdMonth
+        self.periodStates = periodStates
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id, title, dayOfMonth, type, category, accountId, toAccountId, amount, note, enabled
+        case lastHandledMonth, createdMonth, periodStates, pausedFromMonth
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.id = try c.decode(String.self, forKey: .id)
+        self.title = try c.decode(String.self, forKey: .title)
+        self.dayOfMonth = min(max(try c.decodeIfPresent(Int.self, forKey: .dayOfMonth) ?? 1, 1), 31)
+        self.type = try c.decodeIfPresent(TransactionType.self, forKey: .type) ?? .expense
+        self.category = try c.decodeIfPresent(String.self, forKey: .category) ?? "其他"
+        self.accountId = try c.decodeIfPresent(String.self, forKey: .accountId) ?? ""
+        self.toAccountId = try c.decodeIfPresent(String.self, forKey: .toAccountId)
+        self.amount = MoneyMath.round2(try c.decode(Double.self, forKey: .amount))
+        self.note = try c.decodeIfPresent(String.self, forKey: .note) ?? ""
+        self.enabled = try c.decodeIfPresent(Bool.self, forKey: .enabled) ?? true
+        self.lastHandledMonth = try c.decodeIfPresent(String.self, forKey: .lastHandledMonth)
+        self.createdMonth = try c.decodeIfPresent(String.self, forKey: .createdMonth)
+        self.pausedFromMonth = try c.decodeIfPresent(String.self, forKey: .pausedFromMonth)
+        self.periodStates = try c.decodeIfPresent([String: RecurringPeriodRecord].self, forKey: .periodStates)
+    }
+
+    public func periodStatus(for ym: String) -> RecurringPeriodStatus? {
+        if let rec = periodStates?[ym] {
+            return rec.status
+        }
+        if lastHandledMonth == ym {
+            return .confirmed
+        }
+        return nil
+    }
+
+    public func isHandled(in ym: String) -> Bool {
+        let st = periodStatus(for: ym)
+        return st == .confirmed || st == .skipped
+    }
+
+    public mutating func recomputeLastHandledMonth() {
+        let handledMonths = (periodStates ?? [:]).compactMap { ym, rec in
+            (rec.status == .confirmed || rec.status == .skipped) ? ym : nil
+        }
+        if let latest = handledMonths.max() {
+            lastHandledMonth = latest
+        } else if periodStates != nil {
+            lastHandledMonth = nil
+        }
     }
 }

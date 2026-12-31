@@ -4,11 +4,16 @@ import SwiftUI
 public struct MacThemeStudioView: View {
     @Environment(MacAppState.self) private var appState
     @Environment(\.colorScheme) private var systemColorScheme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     public init() {}
 
     private var effectiveScheme: ColorScheme {
         appState.themeConfig.appearance.colorScheme ?? systemColorScheme
+    }
+
+    private var activeAccent: Color {
+        appState.accentColor(for: effectiveScheme)
     }
 
     public var body: some View {
@@ -33,8 +38,9 @@ public struct MacThemeStudioView: View {
                                     Text(mode.title).tag(mode)
                                 }
                             }
+                            .labelsHidden()
                             .pickerStyle(.segmented)
-                            .frame(width: 240)
+                            .frame(width: 248)
                         }
 
                         livePreviewCanvas
@@ -59,6 +65,7 @@ public struct MacThemeStudioView: View {
                         LazyVGrid(columns: themeColumns, spacing: 14) {
                             ForEach(AppThemeStyle.allCases) { style in
                                 let isSelected = state.themeConfig.style == style
+                                let styleTint = style.tint(for: effectiveScheme)
                                 Button {
                                     withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
                                         state.themeConfig.style = style
@@ -83,10 +90,10 @@ public struct MacThemeStudioView: View {
                                             HStack(spacing: 6) {
                                                 Text(style.code)
                                                     .font(.caption.weight(.bold))
-                                                    .foregroundStyle(style.accentColor)
+                                                    .foregroundStyle(styleTint)
                                                     .padding(.horizontal, 6)
                                                     .padding(.vertical, 2)
-                                                    .background(style.accentColor.opacity(0.14), in: Capsule())
+                                                    .background(styleTint.opacity(0.14), in: Capsule())
                                                 Text(style.title)
                                                     .font(.subheadline.weight(.bold))
                                                     .foregroundStyle(.primary)
@@ -101,17 +108,18 @@ public struct MacThemeStudioView: View {
 
                                         Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                                             .font(.title3)
-                                            .foregroundStyle(isSelected ? style.accentColor : Color.secondary.opacity(0.35))
+                                            .foregroundStyle(isSelected ? styleTint : Color.secondary.opacity(0.35))
                                     }
                                     .padding(12)
                                     .background(
                                         RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                            .fill(isSelected ? style.accentColor.opacity(0.10) : Color.primary.opacity(0.035))
+                                            .fill(isSelected ? styleTint.opacity(0.10) : Color.primary.opacity(0.035))
                                     )
                                     .overlay(
                                         RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                            .strokeBorder(isSelected ? style.accentColor : Color.primary.opacity(0.08), lineWidth: isSelected ? 1.5 : 0.75)
+                                            .strokeBorder(isSelected ? styleTint : Color.primary.opacity(0.08), lineWidth: isSelected ? 1.5 : 0.75)
                                     )
+                                    .macHoverHighlight(cornerRadius: 14)
                                     .contentShape(Rectangle())
                                 }
                                 .buttonStyle(.plain)
@@ -145,7 +153,7 @@ public struct MacThemeStudioView: View {
 
                                     if state.themeConfig.hasCustomWallpaper {
                                         Button("移除图片", role: .destructive) {
-                                            state.clearCustomWallpaper()
+                                            do { try state.clearCustomWallpaper() } catch { state.showToast("未能移除原壁纸", isError:true) }
                                         }
                                         .adaptiveSecondaryButtonStyle()
                                     }
@@ -170,11 +178,11 @@ public struct MacThemeStudioView: View {
                                                     .frame(height: 46)
                                                     .overlay(
                                                         RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                                            .strokeBorder(active ? Color.accentColor : Color.primary.opacity(0.10), lineWidth: active ? 2.5 : 0.75)
+                                                            .strokeBorder(active ? activeAccent : Color.primary.opacity(0.10), lineWidth: active ? 2.2 : 0.75)
                                                     )
                                                 Text(preset.title)
                                                     .font(.caption2.weight(active ? .bold : .regular))
-                                                    .foregroundStyle(active ? Color.accentColor : .secondary)
+                                                    .foregroundStyle(active ? activeAccent : .secondary)
                                             }
                                         }
                                         .buttonStyle(.plain)
@@ -237,7 +245,9 @@ public struct MacThemeStudioView: View {
                     }
                 }
             }
+            .frame(maxWidth: 1240)
             .padding(24)
+            .frame(maxWidth: .infinity)
             .padding(.bottom, 32)
         }
     }
@@ -248,7 +258,7 @@ public struct MacThemeStudioView: View {
                 config: appState.themeConfig,
                 customImage: appState.customWallpaperImage,
                 colorScheme: effectiveScheme,
-                reduceTransparency: false
+                reduceTransparency: reduceTransparency
             )
 
             HStack(spacing: 16) {

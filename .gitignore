@@ -27,3 +27,7 @@ xcuserdata/
 DerivedData/
 .swiftpm/
 .build/
+
+# Nested iOS checkout and generated release files
+ios/Ledger3.2.1/build/
+ios/releases/

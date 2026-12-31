@@ -116,6 +116,17 @@ public enum XlsxCodec {
         let iNote = findColumn(header, keys: ["备注"])
         let iInc = findColumn(header, keys: ["计入"])
         let iToAcct = findColumn(header, keys: ["转入账户", "目标账户"])
+        let iTxId = findColumn(header, keys: ["记录编号"])
+        let iReimburse = findColumn(header, keys: ["报销状态"])
+        let iRefundFor = findColumn(header, keys: ["关联原支出"])
+        let iOffsetCat = findColumn(header, keys: ["冲抵分类", "冲抵支出分类"])
+        let iBalOnly = findColumn(header, keys: ["仅余额", "仅影响余额"])
+        let iPlanned = findColumn(header, keys: ["待确认计划"])
+        let iFixedRule = findColumn(header, keys: ["固定账单"])
+        let iPayKey = findColumn(header, keys: ["贷款期次"])
+        let iSrcAlloc = findColumn(header, keys: ["来源分配"])
+        let iAccId = findColumn(header, keys: ["账户编号"])
+        let iToAccId = findColumn(header, keys: ["转入账户编号"])
 
         var transactions: [Transaction] = []
         for row in ledgerSheet.rows.dropFirst(headIdx + 1) {
@@ -139,13 +150,15 @@ public enum XlsxCodec {
             let rawCat = iCat.flatMap { $0 < row.count ? norm(row[$0]) : "" } ?? ""
             let category = rawCat.isEmpty ? (type == .transfer ? "账户转账" : "未分类") : rawCat
             let acctName = iAcct.flatMap { $0 < row.count ? norm(row[$0]) : "" } ?? ""
-            let account = ensureAccount(&accounts, name: acctName)
+            let acctIdHint = iAccId.flatMap { $0 < row.count ? norm(row[$0]) : "" } ?? ""
+            let account = ensureAccount(&accounts, name: acctName, preferredId: acctIdHint)
 
             var toAccountId: String? = nil
-            if type == .transfer, let toCol = iToAcct, toCol < row.count {
-                let toName = norm(row[toCol])
-                if !toName.isEmpty {
-                    toAccountId = ensureAccount(&accounts, name: toName).id
+            if type == .transfer {
+                let toName = iToAcct.flatMap { $0 < row.count ? norm(row[$0]) : "" } ?? ""
+                let toIdHint = iToAccId.flatMap { $0 < row.count ? norm(row[$0]) : "" } ?? ""
+                if !toIdHint.isEmpty || !toName.isEmpty {
+                    toAccountId = ensureAccount(&accounts, name: toName, preferredId: toIdHint).id
                 }
             }
 
@@ -157,9 +170,20 @@ public enum XlsxCodec {
                 }
             }
             let note = iNote.flatMap { $0 < row.count ? norm(row[$0]) : "" } ?? ""
+            let rawId = iTxId.flatMap { $0 < row.count ? norm(row[$0]) : "" } ?? ""
+            let txId = rawId.isEmpty ? "tx\(transactions.count + 1)" : rawId
+            let rawReimburse = iReimburse.flatMap { $0 < row.count ? norm(row[$0]) : "" } ?? ""
+            let reimburseStatus: ReimburseStatus? = ReimburseStatus(rawValue: rawReimburse)
+            let rawRefundFor = iRefundFor.flatMap { $0 < row.count ? norm(row[$0]) : "" } ?? ""
+            let rawOffsetCat = iOffsetCat.flatMap { $0 < row.count ? norm(row[$0]) : "" } ?? ""
+            let rawBalOnly = iBalOnly.flatMap { $0 < row.count ? norm(row[$0]).lowercased() : "" } ?? ""
+            let rawPlanned = iPlanned.flatMap { $0 < row.count ? norm(row[$0]).lowercased() : "" } ?? ""
+            let rawFixedRule = iFixedRule.flatMap { $0 < row.count ? norm(row[$0]) : "" } ?? ""
+            let rawPayKey = iPayKey.flatMap { $0 < row.count ? norm(row[$0]) : "" } ?? ""
+            let rawSrcAlloc = iSrcAlloc.flatMap { $0 < row.count ? norm(row[$0]) : "" } ?? ""
 
-            transactions.append(Transaction(
-                id: "tx\(transactions.count + 1)",
+            var parsedTx = Transaction(
+                id: txId,
                 date: LedgerDate.normalize(rawDate),
                 type: type,
                 category: category,
@@ -169,8 +193,17 @@ public enum XlsxCodec {
                 note: note,
                 include: include,
                 createdAt: nil,
-                updatedAt: nil
-            ))
+                updatedAt: nil,
+                reimburseStatus: reimburseStatus,
+                refundForTxId: rawRefundFor.isEmpty ? nil : rawRefundFor,
+                offsetExpenseCategory: rawOffsetCat.isEmpty ? nil : rawOffsetCat,
+                isPendingPlanned: (rawPlanned == "是" || rawPlanned == "1" || rawPlanned == "true") ? true : nil
+            )
+            if rawBalOnly == "是" || rawBalOnly == "1" || rawBalOnly == "true" { parsedTx.balanceOnly = true }
+            if !rawFixedRule.isEmpty { parsedTx.fixedRule = rawFixedRule }
+            if !rawPayKey.isEmpty { parsedTx.paymentKey = rawPayKey }
+            if !rawSrcAlloc.isEmpty { parsedTx.sourceAllocation = rawSrcAlloc }
+            transactions.append(parsedTx)
 
             if type == .income && !incomeCategories.contains(category) {
                 incomeCategories.append(category)
@@ -190,6 +223,13 @@ public enum XlsxCodec {
             let fTo = findColumn(fh, keys: ["去向", "分配账户"])
             let fAmt = findColumn(fh, keys: ["金额"])
             let fNote = findColumn(fh, keys: ["备注"])
+            let incomeKey = findColumn(fh, keys: ["关联收入编号"])
+            let draftKey = findColumn(fh, keys: ["分配草稿"])
+            let shareKey = findColumn(fh, keys: ["比例万分数"])
+            let restKey = findColumn(fh, keys: ["分配余款"])
+            let fAllocId = findColumn(fh, keys: ["分配编号"])
+            let fFromId = findColumn(fh, keys: ["来源账户编号"])
+            let fToId = findColumn(fh, keys: ["去向账户编号"])
 
             for row in flowSheet.rows.dropFirst(flowHead + 1) {
                 guard let dc = fDate, dc < row.count else { continue }
@@ -199,11 +239,14 @@ public enum XlsxCodec {
                       let amount = Double(norm(row[ac]).replacingOccurrences(of: ",", with: "")),
                       amount.isFinite, amount != 0 else { continue }
 
-                let fromAcc = ensureAccount(&accounts, name: fFrom.flatMap { $0 < row.count ? norm(row[$0]) : "" } ?? "")
-                let toAcc = ensureAccount(&accounts, name: fTo.flatMap { $0 < row.count ? norm(row[$0]) : "" } ?? "")
+                let fromIdHint = fFromId.flatMap { $0 < row.count ? norm(row[$0]) : "" } ?? ""
+                let toIdHint = fToId.flatMap { $0 < row.count ? norm(row[$0]) : "" } ?? ""
+                let fromAcc = ensureAccount(&accounts, name: fFrom.flatMap { $0 < row.count ? norm(row[$0]) : "" } ?? "", preferredId: fromIdHint)
+                let toAcc = ensureAccount(&accounts, name: fTo.flatMap { $0 < row.count ? norm(row[$0]) : "" } ?? "", preferredId: toIdHint)
+                let rawAlId = fAllocId.flatMap { $0 < row.count ? norm(row[$0]) : "" } ?? ""
 
-                allocations.append(Allocation(
-                    id: "al\(allocations.count + 1)",
+                var allocation = Allocation(
+                    id: rawAlId.isEmpty ? "al\(allocations.count + 1)" : rawAlId,
                     date: LedgerDate.normalize(rawDate),
                     source: fSrc.flatMap { $0 < row.count ? norm(row[$0]) : "" } ?? "",
                     fromAccountId: fromAcc.id,
@@ -211,7 +254,16 @@ public enum XlsxCodec {
                     amount: abs(MoneyMath.round2(amount)),
                     note: fNote.flatMap { $0 < row.count ? norm(row[$0]) : "" } ?? "",
                     createdAt: nil
-                ))
+                )
+                func field(_ column: Int?) -> String {
+                    guard let column, row.indices.contains(column) else { return "" }
+                    return norm(row[column])
+                }
+                if !field(incomeKey).isEmpty { allocation.incomeID = field(incomeKey) }
+                if field(draftKey) == "1" { allocation.draft = true }
+                allocation.share = Int64(field(shareKey))
+                if field(restKey) == "1" { allocation.takesRemaining = true }
+                allocations.append(allocation)
             }
         }
 
@@ -234,9 +286,15 @@ public enum XlsxCodec {
     public static func build(document: LedgerDocument) throws -> Data {
         let accountNames = Dictionary(uniqueKeysWithValues: document.accounts.map { ($0.id, $0.name) })
 
-        // Sheet 1: 记账明细
+        // Sheet 1: 记账明细 (first 11 columns preserve legacy Excel layout; trailing columns preserve lossless IDs & links)
         var ledgerRows: [[XlsxCellValue]] = [
-            [.text("序号"), .text("日期"), .text("月份"), .text("类型"), .text("收支类别"), .text("账户"), .text("金额"), .text("备注"), .text("周"), .text("计入汇总"), .text("转入账户")]
+            [
+                .text("序号"), .text("日期"), .text("月份"), .text("类型"), .text("收支类别"),
+                .text("账户"), .text("金额"), .text("备注"), .text("周"), .text("计入汇总"), .text("转入账户"),
+                .text("记录编号"), .text("报销状态"), .text("关联原支出"), .text("冲抵分类"),
+                .text("仅余额"), .text("待确认计划"), .text("固定账单"), .text("贷款期次"), .text("来源分配"),
+                .text("账户编号"), .text("转入账户编号")
+            ]
         ]
         let sortedTx = document.transactions.sorted { lhs, rhs in
             if lhs.date != rhs.date { return lhs.date < rhs.date }
@@ -255,13 +313,24 @@ public enum XlsxCodec {
                 .text(tx.note),
                 .text(LedgerDate.excelWeekdayLabel(of: tx.date)),
                 .text(tx.include ? "是" : "否"),
-                .text(tx.toAccountId.flatMap { accountNames[$0] } ?? "")
+                .text(tx.toAccountId.flatMap { accountNames[$0] } ?? ""),
+                .text(tx.id),
+                .text(tx.reimburseStatus?.rawValue ?? ""),
+                .text(tx.refundForTxId ?? ""),
+                .text(tx.offsetExpenseCategory ?? ""),
+                .text(tx.balanceOnly == true ? "是" : ""),
+                .text(tx.isPendingPlanned == true ? "是" : ""),
+                .text(tx.fixedRule ?? ""),
+                .text(tx.paymentKey ?? ""),
+                .text(tx.sourceAllocation ?? ""),
+                .text(tx.accountId),
+                .text(tx.toAccountId ?? "")
             ])
         }
 
         // Sheet 2: 资金分配
         var flowRows: [[XlsxCellValue]] = [
-            [.text("年月日"), .text("收入来源"), .text("来源账户"), .text("分配去向"), .text("分配金额(元)"), .text("备注")]
+            [.text("年月日"), .text("收入来源"), .text("来源账户"), .text("分配去向"), .text("分配金额(元)"), .text("备注"), .text("分配编号"), .text("来源账户编号"), .text("去向账户编号"), .text("关联收入编号"), .text("分配草稿"), .text("比例万分数"), .text("分配余款")]
         ]
         let sortedAlloc = document.allocations.sorted { lhs, rhs in
             if lhs.date != rhs.date { return lhs.date < rhs.date }
@@ -274,7 +343,14 @@ public enum XlsxCodec {
                 .text(accountNames[al.fromAccountId] ?? ""),
                 .text(accountNames[al.toAccountId] ?? ""),
                 .number(al.amount),
-                .text(al.note)
+                .text(al.note),
+                .text(al.id),
+                .text(al.fromAccountId),
+                .text(al.toAccountId),
+                .text(al.incomeID ?? ""),
+                .text(al.draft == true ? "1" : ""),
+                .text(al.share.map { String($0) } ?? ""),
+                .text(al.takesRemaining == true ? "1" : "")
             ])
         }
 
@@ -298,7 +374,7 @@ public enum XlsxCodec {
 
         // Sheet 4: 账户与目标 (Lossless extended metadata)
         var metaRows: [[XlsxCellValue]] = [
-            [.text("记录类型"), .text("ID"), .text("名称"), .text("银行/截止日"), .text("尾号/关联账户ID"), .text("颜色"), .text("期初余额/目标金额"), .text("账户类型"), .text("已归档")]
+            [.text("记录类型"), .text("ID"), .text("名称"), .text("银行/截止日"), .text("尾号/关联账户ID"), .text("颜色"), .text("期初余额/目标金额"), .text("账户类型"), .text("已归档"), .text("专用储蓄"), .text("月计划（分）")]
         ]
         for acc in document.accounts {
             metaRows.append([
@@ -310,7 +386,9 @@ public enum XlsxCodec {
                 .text(acc.tint),
                 .number(acc.effectiveInitialBalance),
                 .text(acc.effectiveKind.rawValue),
-                .text(acc.isArchived ? "1" : "0")
+                .text(acc.isArchived ? "1" : "0"),
+                .text(acc.savingsOnly == true ? "1" : ""),
+                .empty
             ])
         }
         for goal in document.goals {
@@ -323,7 +401,9 @@ public enum XlsxCodec {
                 .empty,
                 .number(goal.target),
                 .empty,
-                .empty
+                .empty,
+                .text(goal.savingsAccountsOnly == true ? "1" : ""),
+                .text(goal.monthlyCents.map { String($0) } ?? "")
             ])
         }
 
@@ -412,7 +492,7 @@ public enum XlsxCodec {
                 let initBal = row.count > 6 ? Double(norm(row[6])) : nil
                 let kind = row.count > 7 ? AccountKind(rawValue: norm(row[7])) : nil
                 let archived = row.count > 8 ? (norm(row[8]) == "1" || norm(row[8]).lowercased() == "true") : false
-                let acc = Account(
+                var acc = Account(
                     id: id.isEmpty ? stableId(prefix: "ac", name: name) : id,
                     name: name,
                     bank: bank,
@@ -422,7 +502,8 @@ public enum XlsxCodec {
                     kind: kind,
                     archived: archived ? true : nil
                 )
-                if !accounts.contains(where: { $0.id == acc.id || $0.name == acc.name }) {
+                if row.count > 9 && norm(row[9]) == "1" { acc.savingsOnly = true }
+                if !accounts.contains(where: { $0.id == acc.id }) {
                     accounts.append(acc)
                 }
             } else if recordType == "GOAL", row.count >= 7 {
@@ -432,13 +513,16 @@ public enum XlsxCodec {
                 let accId = norm(row[4])
                 let target = Double(norm(row[6])) ?? 0
                 guard !name.isEmpty else { continue }
-                goals.append(SavingsGoal(
+                var goal = SavingsGoal(
                     id: id.isEmpty ? stableId(prefix: "g", name: name) : id,
                     name: name,
                     target: target,
                     due: due,
                     accountId: accId.isEmpty ? nil : accId
-                ))
+                )
+                if row.count > 9 && norm(row[9]) == "1" { goal.savingsAccountsOnly = true }
+                if row.count > 10 { goal.monthlyCents = Int64(norm(row[10])) }
+                goals.append(goal)
             }
         }
     }
@@ -447,13 +531,17 @@ public enum XlsxCodec {
         "#007aff", "#34c759", "#ff9f0a", "#5e5ce6", "#ff375f", "#30b0c7", "#af52de", "#ac8e68"
     ]
 
-    private static func ensureAccount(_ accounts: inout [Account], name: String) -> Account {
+    private static func ensureAccount(_ accounts: inout [Account], name: String, preferredId: String = "") -> Account {
+        if !preferredId.isEmpty, let byId = accounts.first(where: { $0.id == preferredId }) {
+            return byId
+        }
         let label = name.isEmpty ? "未命名账户" : name
-        if let found = accounts.first(where: { $0.name == label }) {
+        if preferredId.isEmpty, let found = accounts.first(where: { $0.name == label }) {
             return found
         }
         let tint = fallbackAccountTints[accounts.count % fallbackAccountTints.count]
-        let item = Account(id: stableId(prefix: "ac", name: label), name: label, bank: "", tail: "", tint: tint)
+        let newId = preferredId.isEmpty ? stableId(prefix: "ac", name: label) : preferredId
+        let item = Account(id: newId, name: label, bank: "", tail: "", tint: tint)
         accounts.append(item)
         return item
     }
@@ -668,10 +756,16 @@ public enum XlsxCodec {
         return Data(bytes: dstBuffer, count: written)
     }
 
+    private static let maxZipEntries = 256
+    private static let maxEntryBytes = 32 * 1024 * 1024
+    private static let maxTotalUncompressedBytes = 64 * 1024 * 1024
+
     private static func inflateRaw(_ input: Data, expectedSize: Int) throws -> Data {
         guard !input.isEmpty else { return Data() }
-        var capacity = max(expectedSize, input.count * 4, 4096)
-        for _ in 0..<6 {
+        let safeExpected = max(0, min(expectedSize, maxEntryBytes))
+        let maxCapacity = maxEntryBytes + 1
+        var capacity = min(max(safeExpected + 1, min(input.count * 4, maxCapacity), 4096), maxCapacity)
+        for _ in 0..<8 {
             let dstBuffer = UnsafeMutablePointer<UInt8>.allocate(capacity: capacity)
             defer { dstBuffer.deallocate() }
             let decoded = input.withUnsafeBytes { raw -> Int in
@@ -681,10 +775,10 @@ public enum XlsxCodec {
             if decoded > 0 && decoded < capacity {
                 return Data(bytes: dstBuffer, count: decoded)
             }
-            if decoded == expectedSize && expectedSize > 0 {
-                return Data(bytes: dstBuffer, count: decoded)
+            if capacity >= maxCapacity {
+                throw XlsxCodecError.decompressionFailed
             }
-            capacity *= 4
+            capacity = min(capacity * 4, maxCapacity)
         }
         throw XlsxCodecError.decompressionFailed
     }
@@ -770,8 +864,12 @@ public enum XlsxCodec {
         }
 
         let count = Int(data.readUInt16LE(at: eocd + 10))
+        guard count <= maxZipEntries else {
+            throw XlsxCodecError.invalidArchive("Excel 内部条目过多，已拒绝解析。")
+        }
         var cursor = Int(data.readUInt32LE(at: eocd + 16))
         var files: [String: Data] = [:]
+        var totalUncompressedBytes = 0
 
         for _ in 0..<count {
             guard cursor + 46 <= data.count, data.readUInt32LE(at: cursor) == 0x0201_4B50 else {
@@ -792,20 +890,27 @@ public enum XlsxCodec {
             let name = (String(data: nameData, encoding: .utf8) ?? "").replacingOccurrences(of: "\\", with: "/")
             cursor += 46 + nameLen + extraLen + commentLen
 
-            guard localOffset + 30 <= data.count else { continue }
+            guard localOffset >= 0, compSize >= 0, localOffset + 30 <= data.count else { continue }
             let localNameLen = Int(data.readUInt16LE(at: localOffset + 26))
             let localExtraLen = Int(data.readUInt16LE(at: localOffset + 28))
             let start = localOffset + 30 + localNameLen + localExtraLen
-            guard start + compSize <= data.count else { continue }
+            guard start >= 0, start + compSize <= data.count else { continue }
             let slice = data.subdata(in: start..<(start + compSize))
 
             let content: Data
             if method == 0 {
+                guard slice.count <= maxEntryBytes else {
+                    throw XlsxCodecError.invalidArchive("Excel 单表体积超出安全上限。")
+                }
                 content = slice
             } else if method == 8 {
                 content = try inflateRaw(slice, expectedSize: uncompSize)
             } else {
                 throw XlsxCodecError.unsupportedCompression(method)
+            }
+            totalUncompressedBytes += content.count
+            guard totalUncompressedBytes <= maxTotalUncompressedBytes else {
+                throw XlsxCodecError.invalidArchive("Excel 解压总大小超出安全上限。")
             }
             files[name.lowercased()] = content
         }

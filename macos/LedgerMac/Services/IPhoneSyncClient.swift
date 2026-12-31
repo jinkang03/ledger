@@ -18,7 +18,7 @@ public enum IPhoneSyncError: LocalizedError, Sendable {
     public var errorDescription: String? {
         switch self {
         case .invalidURL: return "iPhone 地址格式不正确（例如 http://192.168.1.20:54321）。"
-        case .unauthorized: return "4 位配对码不正确，请对照 iPhone 屏幕重新输入。"
+        case .unauthorized: return "6 位配对码不正确，请对照 iPhone 屏幕重新输入。"
         case .serverError(let msg): return msg
         }
     }

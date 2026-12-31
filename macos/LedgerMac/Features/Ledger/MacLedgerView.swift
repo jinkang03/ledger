@@ -2,28 +2,36 @@ import SwiftUI
 
 public struct MacLedgerView: View {
     @Environment(MacAppState.self) private var appState
+    @Environment(\.colorScheme) private var colorScheme
     @FocusState private var isSearchFocused: Bool
     @State private var isBatchMode = false
     @State private var selectedIds: Set<String> = []
-    @State private var reimburseMode: MacReimburseRefundMode?
+    @State private var reimburseMode: ReimburseRefundActionMode?
+    @State private var advanced = false
+    @State private var calendar = false
     @State private var showBatchDeleteAlert = false
+
+    private var accent: Color { appState.accentColor(for: colorScheme) }
+    private var onAccent: Color { appState.onAccentForeground(for: colorScheme) }
 
     public init() {}
 
     public var body: some View {
         @Bindable var state = appState
-        let result = LedgerCalculator.filteredLedger(doc: state.document, filter: state.ledgerFilter)
-        let pendingReimb = LedgerCalculator.pendingReimbursements(in: state.document)
+        let result = state.desktopLedger
+        let pendingReimb = state.desktopSettlement.pending
+        let credits = state.desktopSettlement.credits
 
         VStack(spacing: 0) {
-            // Search, Sort, Account Filter & Batch Mode Header
-            VStack(spacing: 12) {
+            MacCard(padding:14) {
+            VStack(spacing: 10) {
                 HStack(spacing: 10) {
                     HStack(spacing: 8) {
                         Image(systemName: "magnifyingglass")
                             .foregroundStyle(.secondary)
                         TextField("搜索类别、备注、账户、金额 (⌘F)", text: $state.ledgerFilter.query)
                             .textFieldStyle(.plain)
+                            .focusEffectDisabled()
                             .focused($isSearchFocused)
                         if !state.ledgerFilter.query.isEmpty {
                             Button { state.ledgerFilter.query = "" } label: {
@@ -34,8 +42,28 @@ public struct MacLedgerView: View {
                     }
                     .padding(.horizontal, 12)
                     .padding(.vertical, 8)
-                    .background(Color(nsColor: .controlBackgroundColor).opacity(0.85), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.primary.opacity(0.10), lineWidth: 1))
+                    .background(Color.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .strokeBorder(
+                                isSearchFocused ? accent.opacity(0.65) : Color.primary.opacity(0.10),
+                                lineWidth: isSearchFocused ? 1.25 : 0.75
+                            )
+                    )
+
+                    Button { calendar = true } label: {
+                        Image(systemName: "calendar")
+                    }
+                    .adaptiveSecondaryButtonStyle()
+                    .controlSize(.small)
+                    .help("记账日历")
+
+                    Button { advanced = true } label: {
+                        Label(state.ledgerFilter.activeCount == 0 ? "筛选" : "筛选 · \(state.ledgerFilter.activeCount)", systemImage: "slider.horizontal.3")
+                    }
+                    .adaptiveSecondaryButtonStyle()
+                    .controlSize(.small)
+                    .help("按日期、分类和金额筛选")
 
                     Picker("账户", selection: Binding(
                         get: { state.ledgerFilter.accountId ?? "" },
@@ -46,24 +74,16 @@ public struct MacLedgerView: View {
                             Text(acc.name).tag(acc.id)
                         }
                     }
-                    .frame(width: 140)
+                    .labelsHidden().help("筛选账户")
+                    .frame(width: 124)
 
                     Picker("排序", selection: $state.ledgerFilter.sortOrder) {
                         ForEach(LedgerSortOrder.allCases) { order in
-                            Label(order.rawValue, systemImage: order.systemImage).tag(order)
+                            Text(order.rawValue).tag(order)
                         }
                     }
-                    .frame(width: 136)
-
-                    if state.ledgerFilter.category != nil {
-                        Button {
-                            state.ledgerFilter.category = nil
-                        } label: {
-                            Label("分类：\(state.ledgerFilter.category ?? "")", systemImage: "xmark.circle.fill")
-                                .font(.caption.weight(.semibold))
-                        }
-                        .adaptiveSecondaryButtonStyle()
-                    }
+                    .labelsHidden().help("流水排序")
+                    .frame(width: 118)
 
                     Button {
                         withAnimation(.spring(response: 0.25, dampingFraction: 0.85)) {
@@ -77,6 +97,7 @@ public struct MacLedgerView: View {
                         Label(isBatchMode ? "完成" : "批量管理", systemImage: isBatchMode ? "checkmark" : "checklist")
                     }
                     .adaptiveSecondaryButtonStyle()
+                    .controlSize(.small)
                 }
 
                 HStack {
@@ -84,16 +105,19 @@ public struct MacLedgerView: View {
                         HStack(spacing: 6) {
                             ForEach(LedgerTypeFilter.allCases) { kind in
                                 let selected = state.ledgerFilter.type == kind
+                                let pillColor = kind == .reimbursePending ? AppTheme.warningColor : accent
+                                let pillFg: Color = selected
+                                    ? (kind == .reimbursePending ? AppTheme.onSemanticFillForeground(for: colorScheme) : onAccent)
+                                    : .primary
                                 Button {
-                                    state.ledgerFilter.type = kind
-                                    state.ledgerFilter.ignorePeriod = (kind == .reimbursePending)
+                                    state.ledgerFilter.selectType(kind)
                                 } label: {
                                     Text(kind.rawValue)
                                         .font(.caption.weight(.semibold))
-                                        .foregroundStyle(selected ? .white : .primary)
+                                        .foregroundStyle(pillFg)
                                         .padding(.horizontal, 12)
                                         .padding(.vertical, 5)
-                                        .background(Capsule().fill(selected ? (kind == .reimbursePending ? Color.orange : Color.accentColor) : Color(nsColor: .controlBackgroundColor).opacity(0.85)))
+                                        .background(Capsule().fill(selected ? pillColor : Color.primary.opacity(colorScheme == .dark ? 0.10 : 0.06)))
                                 }
                                 .buttonStyle(.plain)
                             }
@@ -117,6 +141,7 @@ public struct MacLedgerView: View {
                     .monospacedDigit()
                 }
 
+                if state.ledgerFilter.activeCount > 0 { FilterSummary { advanced=true } }
                 if pendingReimb.count > 0 && (state.ledgerFilter.type == .all || state.ledgerFilter.type == .reimbursePending) {
                     pendingReimburseBanner(count: pendingReimb.count, total: pendingReimb.total)
                 }
@@ -125,9 +150,12 @@ public struct MacLedgerView: View {
                     batchActionBar(visibleRows: result.transactions)
                 }
             }
+            }
+            .frame(maxWidth: 1240)
             .padding(.horizontal, 24)
-            .padding(.top, 16)
+            .padding(.top, 18)
             .padding(.bottom, 12)
+            .frame(maxWidth: .infinity)
 
             Divider()
 
@@ -138,11 +166,7 @@ public struct MacLedgerView: View {
                     Text("按 ⌘N 记一笔新流水，或调整上方年份、月份与筛选条件。")
                 } actions: {
                     Button("重置筛选") {
-                        state.ledgerFilter.query = ""
-                        state.ledgerFilter.type = .all
-                        state.ledgerFilter.accountId = nil
-                        state.ledgerFilter.category = nil
-                        state.ledgerFilter.ignorePeriod = false
+                        state.ledgerFilter = LedgerFilter(year:state.selectedYear,month:state.selectedMonth)
                     }
                     .adaptiveSecondaryButtonStyle()
                 }
@@ -155,7 +179,7 @@ public struct MacLedgerView: View {
                                 MacCard(padding: 14) {
                                     VStack(alignment: .leading, spacing: 6) {
                                         HStack {
-                                            Text(LedgerDate.niceDayTitle(group.date))
+                                            Text(LedgerDate.niceDayTitle(group.date,now:LedgerDate.date(from:state.today) ?? Date()))
                                                 .font(.caption.weight(.bold))
                                                 .foregroundStyle(.secondary)
                                             Spacer()
@@ -174,7 +198,7 @@ public struct MacLedgerView: View {
                                         .padding(.bottom, 4)
 
                                         ForEach(group.items) { tx in
-                                            ledgerRowItem(tx: tx, showDateBadge: false)
+                                            ledgerRowItem(tx: tx, display: credits.display(tx), showDateBadge: false)
                                             if tx.id != group.items.last?.id {
                                                 Divider().padding(.leading, isBatchMode ? 80 : 54)
                                             }
@@ -198,7 +222,7 @@ public struct MacLedgerView: View {
                                     .padding(.bottom, 4)
 
                                     ForEach(result.transactions) { tx in
-                                        ledgerRowItem(tx: tx, showDateBadge: true)
+                                        ledgerRowItem(tx: tx, display: credits.display(tx), showDateBadge: true)
                                         if tx.id != result.transactions.last?.id {
                                             Divider().padding(.leading, isBatchMode ? 80 : 54)
                                         }
@@ -207,16 +231,23 @@ public struct MacLedgerView: View {
                             }
                         }
                     }
+                    .frame(maxWidth: 1240)
                     .padding(24)
                     .padding(.bottom, 32)
+                    .frame(maxWidth: .infinity)
                 }
             }
         }
         .onChange(of: appState.focusSearchTrigger) { _, _ in
             isSearchFocused = true
         }
+        .sheet(isPresented:$advanced) { AdvancedFilter().macPanel() }
+        .sheet(isPresented:$calendar,onDismiss:{
+            if appState.calendarDate != nil && appState.isUnlocked { appState.activeSheet = .quickEntry(editing:nil,initialType:nil) }
+        }) { LedgerCalendar().macPanel() }
+        .onChange(of:result.transactions.map(\.id)) { _, visible in selectedIds.formIntersection(visible) }
         .sheet(item: $reimburseMode) { mode in
-            MacReimburseRefundSheet(mode: mode)
+            ReimburseRefundSheet(mode: mode).macPanel()
         }
         .alert("确定批量删除所选的 \(selectedIds.count) 笔流水？", isPresented: $showBatchDeleteAlert) {
             Button("取消", role: .cancel) {}
@@ -230,7 +261,7 @@ public struct MacLedgerView: View {
     }
 
     @ViewBuilder
-    private func ledgerRowItem(tx: Transaction, showDateBadge: Bool) -> some View {
+    private func ledgerRowItem(tx: Transaction, display: Transaction, showDateBadge: Bool) -> some View {
         let acc = appState.document.account(by: tx.accountId)
         let toAcc = tx.toAccountId.flatMap { appState.document.account(by: $0) }
         let isPicked = selectedIds.contains(tx.id)
@@ -247,11 +278,11 @@ public struct MacLedgerView: View {
                 if isBatchMode {
                     Image(systemName: isPicked ? "checkmark.circle.fill" : "circle")
                         .font(.title3)
-                        .foregroundStyle(isPicked ? Color.accentColor : Color.secondary.opacity(0.45))
+                        .foregroundStyle(isPicked ? accent : Color.secondary.opacity(0.45))
                         .padding(.leading, 6)
                 }
                 MacTransactionRowView(
-                    transaction: tx,
+                    transaction: display,
                     accountName: acc?.name ?? "未知账户",
                     toAccountName: toAcc?.name,
                     accountTint: acc?.tint ?? "#8e8e93",
@@ -262,7 +293,7 @@ public struct MacLedgerView: View {
             }
             .background(
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(isBatchMode && isPicked ? Color.accentColor.opacity(0.08) : Color.clear)
+                    .fill(isBatchMode && isPicked ? accent.opacity(0.10) : Color.clear)
             )
             .contentShape(Rectangle())
         }
@@ -315,7 +346,7 @@ public struct MacLedgerView: View {
         let viewingReimburse = appState.ledgerFilter.type == .reimbursePending
         return HStack(spacing: 10) {
             Image(systemName: "clock.badge.exclamationmark.fill")
-                .foregroundStyle(.orange)
+                .foregroundStyle(AppTheme.warningColor)
             Text("全账本待报销：\(count) 笔 · 共 \(MoneyMath.format(total, hidden: appState.hideAmounts))")
                 .font(.caption.weight(.bold))
                 .monospacedDigit()
@@ -331,8 +362,7 @@ public struct MacLedgerView: View {
                 .controlSize(.small)
             } else {
                 Button("集中处理") {
-                    appState.ledgerFilter.type = .reimbursePending
-                    appState.ledgerFilter.ignorePeriod = true
+                    appState.ledgerFilter = LedgerFilter(year:appState.selectedYear,month:appState.selectedMonth,type:.reimbursePending,ignorePeriod:true)
                 }
                 .adaptivePrimaryButtonStyle()
                 .controlSize(.small)
@@ -340,10 +370,10 @@ public struct MacLedgerView: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
-        .background(Color.orange.opacity(0.11), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .background(AppTheme.warningColor.opacity(colorScheme == .dark ? 0.16 : 0.10), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(Color.orange.opacity(0.28), lineWidth: 0.75)
+                .strokeBorder(AppTheme.warningColor.opacity(0.28), lineWidth: 0.75)
         )
     }
 
@@ -431,16 +461,16 @@ public struct MacLedgerView: View {
             } label: {
                 Label("删除", systemImage: "trash")
             }
-            .adaptiveSecondaryButtonStyle()
+            .macTintedButtonStyle(AppTheme.expenseColor)
             .controlSize(.small)
             .disabled(disabled)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 9)
-        .background(Color.accentColor.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .background(accent.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(Color.accentColor.opacity(0.24), lineWidth: 0.75)
+                .strokeBorder(accent.opacity(0.24), lineWidth: 0.75)
         )
     }
 

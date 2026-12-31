@@ -1,0 +1,34 @@
+# 记账 3.2.1 (12) 2026-12-31 (iOS 全面视觉/交互审核修复三轮闭环发布)
+TZ=Asia/Shanghai
+# fail 0
+PASS 864 calendar, rule-kind and account combinations
+PASS 5481 daily payday, balance, reserve and daily allowance combinations (2024-2028)
+OK 记账 · 2 targets · 41 iOS Swift sources · resources & embed phases
+OK LedgerWidget · 3 targets · 41 iOS Swift sources · resources & embed phases
+OK LedgerFull · 4 targets · 41 iOS Swift sources · resources & embed phases
+OK 47 Swift files · delimiters only · 149 XCTest methods present across 5 suites (not executed) · no private ledgers
+OK single dashboard, 12 module branches, native glass controls and reconciliation cutoff (source checks)
+OK system default + six opt-in themes, four presets, wallpaper controls and 17 settings across four groups (source checks)
+OK theme-backed detail groups, controls, income tree and loan overview cards (source checks)
+TZ=UTC
+# fail 0
+PASS 864 calendar, rule-kind and account combinations
+PASS 5481 daily payday, balance, reserve and daily allowance combinations (2024-2028)
+OK 记账 · 2 targets · 41 iOS Swift sources · resources & embed phases
+OK LedgerWidget · 3 targets · 41 iOS Swift sources · resources & embed phases
+OK LedgerFull · 4 targets · 41 iOS Swift sources · resources & embed phases
+OK 47 Swift files · delimiters only · 149 XCTest methods present across 5 suites (not executed) · no private ledgers
+OK single dashboard, 12 module branches, native glass controls and reconciliation cutoff (source checks)
+OK system default + six opt-in themes, four presets, wallpaper controls and 17 settings across four groups (source checks)
+OK theme-backed detail groups, controls, income tree and loan overview cards (source checks)
+TZ=America/New_York
+# fail 0
+PASS 864 calendar, rule-kind and account combinations
+PASS 5481 daily payday, balance, reserve and daily allowance combinations (2024-2028)
+OK 记账 · 2 targets · 41 iOS Swift sources · resources & embed phases
+OK LedgerWidget · 3 targets · 41 iOS Swift sources · resources & embed phases
+OK LedgerFull · 4 targets · 41 iOS Swift sources · resources & embed phases
+OK 47 Swift files · delimiters only · 149 XCTest methods present across 5 suites (not executed) · no private ledgers
+OK single dashboard, 12 module branches, native glass controls and reconciliation cutoff (source checks)
+OK system default + six opt-in themes, four presets, wallpaper controls and 17 settings across four groups (source checks)
+OK theme-backed detail groups, controls, income tree and loan overview cards (source checks)

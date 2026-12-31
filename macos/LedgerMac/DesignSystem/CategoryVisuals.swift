@@ -34,6 +34,10 @@ public enum CategoryVisuals {
         "#34c759", "#a2845e", "#636366"
     ]
 
+    public static func styleKey(category: String, type: TransactionType) -> String {
+        "\(type.rawValue):\(category)"
+    }
+
     public static func resolve(
         category: String,
         type: TransactionType,
@@ -49,7 +53,8 @@ public enum CategoryVisuals {
             return CategoryVisual(icon: "arrow.left.arrow.right", hex: "#5856d6")
         }
 
-        if let custom = customStyles[category], !custom.icon.isEmpty, !custom.tint.isEmpty {
+        if let custom = customStyles[styleKey(category: category, type: type)] ?? customStyles[category],
+           !custom.icon.isEmpty, !custom.tint.isEmpty {
             return CategoryVisual(icon: custom.icon, hex: custom.tint)
         }
 

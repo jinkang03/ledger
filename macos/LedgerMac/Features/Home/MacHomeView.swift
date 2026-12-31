@@ -6,20 +6,56 @@ private enum MacTrendStyle: String, CaseIterable {
     case bar = "柱状"
 }
 
-private enum MacHomeLayoutRow: Identifiable {
-    case single(HomeModuleID)
-    case pair(HomeModuleID, HomeModuleID)
+private enum WideModule: LayoutValueKey { static let defaultValue = false }
 
-    var id: String {
-        switch self {
-        case .single(let a): return "s-\(a.rawValue)"
-        case .pair(let a, let b): return "p-\(a.rawValue)-\(b.rawValue)"
+/// Cards keep their natural heights. Each new card starts in the shortest column.
+struct OverviewLayout: Layout {
+    static func columns(_ width: CGFloat) -> Int { width < 804 ? 1 : (width < 1330 ? 2 : 3) }
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let w = proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? 900
+        return CGSize(width: w, height: arrange(w, subviews, origin: nil))
+    }
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        _ = arrange(bounds.width, subviews, origin: bounds.origin)
+    }
+    private func arrange(_ width: CGFloat, _ views: Subviews, origin: CGPoint?) -> CGFloat {
+        let count = Self.columns(width)
+        let gap: CGFloat = 16
+        var heights = Array(repeating: CGFloat.zero, count: count)
+        let colWidth = max(0, width - CGFloat(count - 1) * gap) / CGFloat(count)
+        for item in views {
+            let wide = item[WideModule.self]
+            let size = ProposedViewSize(width: wide ? width : colWidth, height: nil)
+            let h = item.sizeThatFits(size).height
+            guard h > 0.5 else { continue }
+            let index = wide ? 0 : heights.indices.min(by: { heights[$0] < heights[$1] }) ?? 0
+            let y = wide ? heights.max() ?? 0 : heights[index]
+            if let origin {
+                item.place(at: CGPoint(x: origin.x + CGFloat(index) * (colWidth + gap), y: origin.y + y),
+                           anchor: .topLeading, proposal: size)
+            }
+            heights[index] = y + h + gap
+            if wide { heights = Array(repeating: heights[index], count: count) }
         }
+        return max(0, (heights.max() ?? 0) - gap)
     }
 }
 
 public struct MacHomeView: View {
     @Environment(MacAppState.self) private var appState
+    @State private var activeBill: PlanResult.Bill?
+    @State private var activeLoanCheck: LoanCheckTarget?
+    @State private var impact: Transaction?
+    @State private var editAfterDismiss: String?
+
+    private struct LoanCheckTarget: Identifiable {
+        let loanId: String
+        let installmentId: String
+        var id: String { loanId + ":" + installmentId }
+    }
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.colorScheme) private var colorScheme
+    private var accent: Color { appState.accentColor(for: colorScheme) }
     @State private var scrubX: Double? = nil
     @State private var trendStyle: MacTrendStyle = .line
     @State private var scrubNetWorthLabel: String? = nil
@@ -28,50 +64,12 @@ public struct MacHomeView: View {
 
     public init() {}
 
-    private func buildLayoutRows(from modules: [HomeModuleID], hasNetWorth: Bool) -> [MacHomeLayoutRow] {
-        let active = modules.filter { m in
-            if m == .netWorth && !hasNetWorth { return false }
-            return true
-        }
-        var rows: [MacHomeLayoutRow] = []
-        var pendingCompact: HomeModuleID? = nil
-
-        for module in active {
-            let isFullWidth = (module == .breakdown || module == .netWorth)
-            if isFullWidth {
-                if let p = pendingCompact {
-                    rows.append(.single(p))
-                    pendingCompact = nil
-                }
-                rows.append(.single(module))
-            } else {
-                if let p = pendingCompact {
-                    rows.append(.pair(p, module))
-                    pendingCompact = nil
-                } else {
-                    pendingCompact = module
-                }
-            }
-        }
-        if let p = pendingCompact {
-            rows.append(.single(p))
-        }
-        return rows
-    }
-
     public var body: some View {
-        let summary = LedgerCalculator.periodSummary(year: appState.selectedYear, month: appState.selectedMonth, in: appState.document)
-        let monthly = LedgerCalculator.monthlySeries(year: appState.selectedYear, in: appState.document)
-        let nwSeries = LedgerCalculator.netWorthSeries(endingYear: appState.selectedYear, endingMonth: appState.selectedMonth, months: 12, in: appState.document)
-        let budget = LedgerCalculator.budgetOverview(year: appState.selectedYear, month: appState.selectedMonth, in: appState.document)
-        let pendingRules = LedgerCalculator.pendingRecurringRules(in: appState.document)
         let isCompletelyEmpty = appState.document.transactions.isEmpty && appState.document.accounts.isEmpty
-        let hasNetWorth = !isCompletelyEmpty
-        let visibleModules = appState.homeModuleOrder.filter { !appState.hiddenHomeModules.contains($0) }
-        let layoutRows = buildLayoutRows(from: visibleModules, hasNetWorth: hasNetWorth)
-
-        let twoCol = [GridItem(.adaptive(minimum: 380), spacing: 18, alignment: .top)]
-
+        let visibleModules = appState.homeModuleOrder.filter {
+            !appState.hiddenHomeModules.contains($0) && ($0 != .netWorth || !appState.document.accounts.isEmpty)
+        }
+        let data = appState.overview(visibleModules)
         ScrollView {
             VStack(spacing: 18) {
                 if isCompletelyEmpty {
@@ -83,187 +81,374 @@ public struct MacHomeView: View {
                     )
                 }
 
-                if !pendingRules.isEmpty {
-                    pendingRecurringBar(rules: pendingRules)
-                }
-
-                // Dynamically ordered user-customizable Bento layout
-                ForEach(layoutRows) { row in
-                    switch row {
-                    case .single(let module):
-                        moduleContent(
-                            module,
-                            twoCol: twoCol,
-                            summary: summary,
-                            monthly: monthly,
-                            nwSeries: nwSeries,
-                            budget: budget
-                        )
-                    case .pair(let first, let second):
-                        LazyVGrid(columns: twoCol, spacing: 18) {
-                            moduleContent(first, twoCol: twoCol, summary: summary, monthly: monthly, nwSeries: nwSeries, budget: budget)
-                            moduleContent(second, twoCol: twoCol, summary: summary, monthly: monthly, nwSeries: nwSeries, budget: budget)
+                OverviewLayout {
+                    ForEach(visibleModules, id: \.self) { module in
+                        if module == .breakdown && !appState.hideAmounts {
+                            breakdownCard(title:"支出构成", rows:data.summary.countedTransactions, type:.expense, selection:$selectedExpenseSlice)
+                                .contextMenu { moduleContextMenu }
+                            breakdownCard(title:"收入构成", rows:data.summary.countedTransactions, type:.income, selection:$selectedIncomeSlice)
+                                .contextMenu { moduleContextMenu }
+                        } else {
+                            VStack(spacing: 0) { moduleContent(module, data: data) }
+                                .frame(maxWidth: .infinity)
+                                .layoutValue(key: WideModule.self, value: module == .heroBalance || module == .allocationFlow)
                         }
                     }
                 }
             }
+            .frame(maxWidth: 1640)
             .padding(24)
-            .padding(.bottom, 32)
+            .frame(maxWidth: .infinity)
+            .padding(.bottom, 28)
         }
-        .onChange(of: appState.selectedYear) { _, _ in selectedExpenseSlice = nil; selectedIncomeSlice = nil }
-        .onChange(of: appState.selectedMonth) { _, _ in selectedExpenseSlice = nil; selectedIncomeSlice = nil }
+        .sheet(item:$activeBill) { bill in BillCheckSheet(bill:bill,confirmedRule:nil).macPanel() }
+        .sheet(item:$activeLoanCheck) { target in
+            BillCheckSheet(bill: nil, confirmedRule: nil, loanTarget: (target.loanId, target.installmentId)).macPanel()
+        }
+        .sheet(item:$impact,onDismiss: {
+            if let id = editAfterDismiss, let tx = appState.document.transactions.first(where:{$0.id==id}) {
+                appState.activeSheet = .quickEntry(editing:tx, initialType:nil)
+            }
+            editAfterDismiss=nil
+        }) { tx in TransactionImpactSheet(transaction:tx) { editAfterDismiss=tx.id }.macPanel() }
+        .onChange(of: appState.selectedYear) { _, _ in
+            selectedExpenseSlice = nil; selectedIncomeSlice = nil; scrubX = nil; scrubNetWorthLabel = nil
+        }
+        .onChange(of: appState.selectedMonth) { _, _ in
+            selectedExpenseSlice = nil; selectedIncomeSlice = nil; scrubX = nil; scrubNetWorthLabel = nil
+        }
     }
 
     @ViewBuilder
-    private func moduleContent(
-        _ module: HomeModuleID,
-        twoCol: [GridItem],
-        summary: PeriodSummary,
-        monthly: [MonthlyPoint],
-        nwSeries: [NetWorthPoint],
-        budget: BudgetOverview
-    ) -> some View {
+    private func moduleContent(_ module: HomeModuleID, data: OverviewData) -> some View {
         Group {
+        if appState.hideAmounts && module != .heroBalance {
+            MacCard {
+                LabeledContent(module.title, value: "已隐藏")
+                    .accessibilityLabel(module.title + "，金额已隐藏")
+            }
+        } else {
             switch module {
             case .heroBalance:
-                heroSummaryCard(summary: summary)
-            case .trendChart:
-                trendChartCard(series: monthly)
-            case .breakdown:
-                LazyVGrid(columns: twoCol, spacing: 18) {
-                    breakdownCard(title: "支出构成", rows: summary.countedTransactions, type: .expense, selection: $selectedExpenseSlice)
-                    breakdownCard(title: "收入构成", rows: summary.countedTransactions, type: .income, selection: $selectedIncomeSlice)
+                heroBalanceCard(summary: data.summary)
+
+            case .allocationFlow:
+                if let flow = data.flow {
+                    IncomeTreeCard(tree: flow, compact: true)
                 }
+            case .trendChart:
+                if data.monthly.isEmpty { quietCard("年度收支趋势", "该年度尚无实际数据") }
+                else { trendChartCard(series: data.monthly) }
+            case .breakdown: EmptyView()
             case .netWorth:
-                netWorthChartCard(series: nwSeries)
+                if data.netWorth.isEmpty { quietCard("净资产走势", "请先添加账户并选择已开始的月份") }
+                else { netWorthChartCard(series: data.netWorth) }
             case .budgetAlert:
-                budgetAlertCard(overview: budget)
-            case .recentTx:
-                recentTransactionsCard(rows: Array(summary.countedTransactions.prefix(6)))
-            }
-        }
-        .contextMenu {
-            Button {
-                appState.activeSheet = .homeLayout
-            } label: {
-                Label("自定义总览板块顺序…", systemImage: "arrow.up.arrow.down")
-            }
-            Button {
-                appState.selectedSection = .theme
-            } label: {
-                Label("切换软件主题…", systemImage: "paintpalette.fill")
-            }
-        }
-    }
-
-    private func pendingRecurringBar(rules: [RecurringRule]) -> some View {
-        MacCard(padding: 16, moodTint: Color.accentColor) {
-            VStack(alignment: .leading, spacing: 10) {
-                Label("本月待确认固定账单（\(rules.count) 项）", systemImage: "calendar.badge.clock")
-                    .font(.headline)
-                    .foregroundStyle(Color.accentColor)
-
-                ForEach(rules) { rule in
-                    HStack {
-                        Text(rule.title).font(.subheadline.weight(.semibold))
-                        Text("每月 \(rule.dayOfMonth) 日 · \(rule.category) · \(MoneyMath.format(rule.amount, hidden: appState.hideAmounts))")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                        Spacer()
-                        Button("本月跳过") { appState.skipRecurringRule(rule) }
-                            .adaptiveSecondaryButtonStyle()
-                        Button("确认入账") { appState.confirmRecurringRule(rule) }
-                            .adaptivePrimaryButtonStyle()
+                if let budget = data.budget { budgetAlertCard(overview: budget) }
+            case .loans:
+                if let loans = data.loans {
+                    LoanOverviewCard(snapshot: loans) { loanId, installmentId in
+                        activeLoanCheck = LoanCheckTarget(loanId: loanId, installmentId: installmentId)
                     }
                 }
+            case .recentTx:
+                recentTransactionsCard(rows: data.recent)
+            case .agenda:
+                agendaCard(data: data)
+            case .pace:
+                if let stats = data.stats { paceCard(stats) }
+            case .bigExpenses:
+                if let stats = data.stats { rankedCard(stats, pending: false) }
+            case .reimbursements:
+                if let stats = data.stats { rankedCard(stats, pending: true) }
             }
         }
     }
 
-    private func heroSummaryCard(summary: PeriodSummary) -> some View {
-        let isOver = summary.balance < 0
-        let deltaPrefix = summary.month == 0 ? "同比" : "环比"
-        let rate = summary.savingsRate ?? 0
-        let rateProgress = max(0, min(rate / 100.0, 1.0))
-        let moodColor: Color = isOver
-            ? AppTheme.expenseColor
-            : (summary.income > 0 && rate < 20 ? AppTheme.warningColor : AppTheme.incomeColor)
+        .contextMenu { moduleContextMenu }
+    }
 
-        return MacCard(padding: 20, moodTint: summary.transactionCount > 0 ? moodColor : Color.accentColor) {
-            VStack(alignment: .leading, spacing: 16) {
-                HStack(alignment: .top) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        HStack(spacing: 6) {
-                            Text(isOver ? "本期超支" : "本期结余")
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(.secondary)
-                            if appState.document.settings.hidePing {
-                                Text("已排除平账")
-                                    .font(.caption2.weight(.semibold))
-                                    .foregroundStyle(.secondary)
-                                    .padding(.horizontal, 6)
-                                    .padding(.vertical, 2)
-                                    .background(Color.secondary.opacity(0.12), in: Capsule())
+    @ViewBuilder
+    private var moduleContextMenu: some View {
+        Button {
+            appState.activeSheet = .homeLayout
+        } label: {
+            Label("自定义总览板块顺序…", systemImage: "arrow.up.arrow.down")
+        }
+        Button {
+            appState.selectedSection = .theme
+        } label: {
+            Label("切换软件主题…", systemImage: "paintpalette.fill")
+        }
+    }
+
+    private func quietCard(_ title: String, _ message: String) -> some View {
+        MacCard {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(title).font(.headline)
+                Text(message).font(.subheadline).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    // MARK: - Month Swipe Gesture
+
+    private var rowLayout: AnyLayout {
+        typeSize >= .xxLarge
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: 12))
+    }
+
+    private func heroBalanceCard(summary: PeriodSummary) -> some View {
+        let hidden = appState.hideAmounts
+        let period = summary.month == 0 ? "全年" : "\(summary.month) 月"
+        let caption = hidden || summary.balance >= 0 ? "结余" : "收支缺口"
+        return MacCard(padding: 20) {
+            VStack(alignment: .leading, spacing: 11) {
+                HStack(spacing: 20) {
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text(period + caption).font(.headline)
+                        Text(MoneyMath.format(abs(summary.balance), hidden: hidden))
+                            .font(.system(size: 27, weight: .bold, design: .rounded)).monospacedDigit()
+                            .foregroundStyle(!hidden && summary.balance < 0 ? AppTheme.expenseColor : Color.primary)
+                            .lineLimit(1).minimumScaleFactor(0.5)
+                            .accessibilityLabel(hidden ? "金额已隐藏" : MoneyMath.format(summary.balance))
+                    }.frame(maxWidth: .infinity, alignment: .leading)
+                    Divider().frame(height: 42)
+                    overviewFigure("收入", summary.income, color: AppTheme.incomeColor)
+                    overviewFigure("净支出", summary.expense, color: AppTheme.expenseColor)
+                    if summary.month > 0 {
+                        NavigationLink {
+                            MonthlyReview(year: summary.year, month: summary.month)
+                        } label: {
+                            Label("\(summary.month) 月总结", systemImage: "doc.text.magnifyingglass")
+                        }
+                        .adaptiveSecondaryButtonStyle()
+                        .controlSize(.small)
+                        .fixedSize()
+                    }
+                }
+                if summary.year == LedgerDate.year(of: appState.today), summary.month == LedgerDate.month(of: appState.today),
+                   let plan = appState.planResult {
+                    Divider()
+                    PaydayOverview(plan: plan)
+                }
+                let openIncomes = !hidden && appState.hiddenHomeModules.contains(.allocationFlow) ? summary.countedTransactions.filter {
+                    $0.canDistribute(on: appState.today) && appState.document.allocationState($0) != .complete
+                } : []
+                if !openIncomes.isEmpty {
+                    NavigationLink {
+                        IncomeDistribution(onlyOpen: true, period: (summary.year, summary.month))
+                    } label: {
+                        Label("本期有 \(openIncomes.count) 笔收入待分配", systemImage: "arrow.triangle.branch")
+                            .font(.caption.weight(.semibold))
+                    }
+                    .macTintedButtonStyle(accent)
+                    .controlSize(.small)
+                }
+                if !hidden {
+                    Divider()
+                    rowLayout {
+                        Text("\(summary.transactionCount) 笔计入统计")
+                        if let rate = summary.savingsRate {
+                            Text("储蓄率 " + String(format: "%.1f%%", rate)).monospacedDigit()
+                        }
+                        if summary.year < LedgerDate.year(of: appState.today)
+                            || (summary.year == LedgerDate.year(of: appState.today) && summary.month > 0 && summary.month < LedgerDate.month(of: appState.today)) {
+                            if let delta = summary.balanceDelta {
+                                DeltaBadge(delta, prefix: summary.month == 0 ? "较上年" : "较上月")
                             }
                         }
-
-                        MoneyText(
-                            abs(summary.balance),
-                            hidden: appState.hideAmounts,
-                            size: 38,
-                            weight: .bold,
-                            color: isOver ? AppTheme.expenseColor : AppTheme.incomeColor
-                        )
-
-                        HStack(spacing: 8) {
-                            if let delta = summary.balanceDelta { DeltaBadge(delta, prefix: deltaPrefix) }
-                            Text("\(summary.transactionCount) 笔统计流水")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
                     }
-
-                    Spacer()
-
-                    VStack(spacing: 4) {
-                        ZStack {
-                            Circle().stroke(Color.primary.opacity(0.08), lineWidth: 6.5)
-                            Circle()
-                                .trim(from: 0, to: rateProgress)
-                                .stroke(
-                                    LinearGradient(colors: [moodColor, moodColor.opacity(0.65)], startPoint: .topLeading, endPoint: .bottomTrailing),
-                                    style: StrokeStyle(lineWidth: 6.5, lineCap: .round)
-                                )
-                                .rotationEffect(.degrees(-90))
-                            Text(summary.savingsRate.map { String(format: "%.0f%%", $0) } ?? "—")
-                                .font(.system(size: 13, weight: .bold, design: .rounded))
-                                .monospacedDigit()
-                        }
-                        .frame(width: 60, height: 60)
-                        Text("储蓄率").font(.caption2).foregroundStyle(.secondary)
-                    }
-                }
-
-                Divider()
-
-                HStack(spacing: 16) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("收入").font(.caption).foregroundStyle(.secondary)
-                        MoneyText(summary.income, hidden: appState.hideAmounts, size: 20, weight: .semibold, color: AppTheme.incomeColor)
-                        if let d = summary.incomeDelta { DeltaBadge(d) }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("支出").font(.caption).foregroundStyle(.secondary)
-                        MoneyText(summary.expense, hidden: appState.hideAmounts, size: 20, weight: .semibold, color: AppTheme.expenseColor)
-                        if let d = summary.expenseDelta { DeltaBadge(d) }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .font(.caption).foregroundStyle(.secondary)
                 }
             }
         }
     }
+
+    private func overviewFigure(_ title: String, _ amount: Double, color: Color, icon: String? = nil) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 5) {
+                Image(systemName: icon ?? (title == "收入" ? "arrow.down.left.circle.fill" : "arrow.up.right.circle.fill"))
+                    .foregroundStyle(color).accessibilityHidden(true)
+                Text(title).foregroundStyle(.secondary)
+            }.font(.caption.weight(.medium))
+            Text(appState.money(amount)).font(.system(.title3, design: .rounded, weight: .semibold))
+                .monospacedDigit().foregroundStyle(color)
+                .lineLimit(1).minimumScaleFactor(0.6)
+                .accessibilityLabel(appState.hideAmounts ? "金额已隐藏" : appState.money(amount))
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func agendaCard(data: OverviewData) -> some View {
+        MacCard {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Text(data.isCurrentMonth ? "账单日程" : "已记固定账单与还款").font(.headline)
+                    Spacer()
+                    if data.isCurrentMonth {
+                        NavigationLink {
+                            BillAgendaList()
+                        } label: {
+                            MacCardHeaderLinkLabel("全部", color: accent)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                if data.isCurrentMonth {
+                    if let error = appState.planError {
+                        Text(error).foregroundStyle(.secondary)
+                    } else if appState.planResult == nil {
+                        ProgressView("正在更新日程")
+                    } else if data.agenda.isEmpty {
+                        Text("本月没有待核对账单").font(.subheadline).foregroundStyle(.secondary)
+                        HStack(spacing: 10) {
+                            Button("管理固定账单") { appState.activeSheet = .templatesAndRecurring }
+                                .adaptiveSecondaryButtonStyle()
+                                .controlSize(.small)
+                            NavigationLink("查看贷款计划") { LoanList() }
+                                .adaptiveSecondaryButtonStyle()
+                                .controlSize(.small)
+                        }
+                    } else {
+                        ForEach(data.agenda.prefix(3)) { bill in
+                            Button { activeBill = bill } label: { BillPreview(bill: bill) }
+                                .buttonStyle(.plain)
+                        }
+                        let agendaFooterLayout = typeSize >= .xxLarge
+                            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+                            : AnyLayout(HStackLayout(spacing: 8))
+                        agendaFooterLayout {
+                            if data.agenda.count > 3 {
+                                Text("另有 \(data.agenda.count - 3) 项待核对").font(.caption).foregroundStyle(.secondary)
+                            }
+                            if typeSize < .xxLarge { Spacer(minLength: 4) }
+                            HStack(spacing: 8) {
+                                NavigationLink("贷款计划") { LoanList() }
+                                    .buttonStyle(.plain)
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(accent)
+                                Text("·").font(.caption).foregroundStyle(.tertiary)
+                                Button("固定账单") { appState.activeSheet = .templatesAndRecurring }
+                                    .buttonStyle(.plain)
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(accent)
+                            }
+                        }
+                    }
+                } else {
+                    if data.posted.isEmpty {
+                        Text("所选期间暂无已记固定账单或还款").font(.subheadline).foregroundStyle(.secondary)
+                    } else {
+                        ForEach(data.posted.prefix(3)) { tx in
+                            Button { impact = tx } label: {
+                                LabeledContent {
+                                    Text(appState.money(tx.amount)).monospacedDigit()
+                                } label: {
+                                    Text(tx.date + " · " + tx.category).lineLimit(1)
+                                }
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 6)
+                                .macHoverHighlight(cornerRadius: 8)
+                            }.buttonStyle(.plain)
+                        }
+                        Text("按入账日统计，共 \(data.posted.count) 笔，展示最近三笔。")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+            }
+        }
+    }
+
+    private func paceCard(_ stats: DashboardMetrics) -> some View {
+        MacCard {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("消费节奏").font(.headline)
+                if let daily = stats.dailyNet {
+                    rowLayout {
+                        overviewFigure("日均净支出", daily, color: .primary, icon: "waveform.path.ecg")
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("有支出记录").font(.caption).foregroundStyle(.secondary)
+                            Text("\(stats.expenseDays) / \(stats.elapsed) 天")
+                                .font(.system(.title3, design: .rounded, weight: .semibold))
+                                .monospacedDigit()
+                        }
+                    }
+                    if let peak = stats.peak {
+                        Divider()
+                        Button {
+                            appState.jumpToLedger(ignorePeriod: true)
+                            appState.ledgerFilter.fromDate = peak.day
+                            appState.ledgerFilter.throughDate = peak.day
+                        } label: {
+                            HStack {
+                                Text("净支出最高日 · " + peak.day).font(.subheadline).lineLimit(1)
+                                Spacer()
+                                Text(appState.cash(peak.cents)).font(.subheadline.weight(.semibold)).monospacedDigit()
+                                Image(systemName: "chevron.right").font(.caption2).foregroundStyle(.tertiary)
+                            }
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 8)
+                            .macHoverHighlight(cornerRadius: 8)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    Text("日均按所选期间已经过去的自然日计算。未记账的日期可能仍有消费。")
+                        .font(.caption).foregroundStyle(.secondary)
+                } else {
+                    Text("所选期间尚未开始").foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+
+    private func rankedCard(_ stats: DashboardMetrics, pending: Bool) -> some View {
+        let items = pending ? stats.pending : stats.biggest
+        return MacCard {
+            VStack(alignment: .leading, spacing: 12) {
+                Text(pending ? "待报销" : "大额支出 · 前三笔").font(.headline)
+                if items.isEmpty {
+                    Text(pending ? "本期支出暂无待报销款项" : "本期暂无净额为正的支出").foregroundStyle(.secondary)
+                } else {
+                    if pending {
+                        LabeledContent("未回款 · \(items.count) 笔", value: appState.cash(stats.pendingTotal))
+                            .font(.subheadline.weight(.semibold)).monospacedDigit()
+                    }
+                    ForEach(items.prefix(3)) { item in expenseLink(item) }
+                    if items.count > 3 {
+                        DisclosureGroup("其余 \(items.count - 3) 笔") {
+                            ForEach(items.dropFirst(3)) { item in expenseLink(item) }
+                        }
+                    }
+                    Text(pending ? "按原支出所属期间列示，回款核对至今天。" : "原支出减去本期已到账的关联退款和报销。")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+
+    private func expenseLink(_ item: DashboardMetrics.Item) -> some View {
+        let tx = item.transaction
+        return Button { impact = tx } label: {
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(tx.category).font(.subheadline.weight(.medium))
+                    Text(tx.date).font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer()
+                Text(appState.cash(item.cents)).monospacedDigit()
+                Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 6)
+            .macHoverHighlight(cornerRadius: 8)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+    // MARK: - Interactive Monthly Trend (Fixed Side-by-Side Bar + Line Chart)
 
     private func trendChartCard(series: [MonthlyPoint]) -> some View {
         let activeMonth: Int? = scrubX.map { min(12, max(1, Int($0.rounded()))) }
@@ -279,7 +464,7 @@ public struct MacHomeView: View {
                             Text("\(p.month)月  收 \(MoneyMath.format(p.income, hidden: appState.hideAmounts)) · 支 \(MoneyMath.format(p.expense, hidden: appState.hideAmounts)) · 结余 \(MoneyMath.format(p.balance, signed: true, hidden: appState.hideAmounts))")
                                 .font(.caption.weight(.semibold))
                                 .monospacedDigit()
-                                .foregroundStyle(Color.accentColor)
+                                .foregroundStyle(accent)
                         } else {
                             HStack(spacing: 12) {
                                 Label("收入", systemImage: "circle.fill").font(.caption).foregroundStyle(AppTheme.incomeColor)
@@ -291,7 +476,9 @@ public struct MacHomeView: View {
                     Picker("图表", selection: $trendStyle) {
                         ForEach(MacTrendStyle.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                     }
+                    .labelsHidden()
                     .pickerStyle(.segmented)
+                    .labelsHidden().help("切换趋势图样式")
                     .frame(width: 112)
                 }
 
@@ -301,15 +488,15 @@ public struct MacHomeView: View {
                             let xPos = Double(point.month)
                             AreaMark(x: .value("月份", xPos), y: .value("收入", point.income), series: .value("类型", "收入"))
                                 .foregroundStyle(LinearGradient(colors: [AppTheme.incomeColor.opacity(0.18), AppTheme.incomeColor.opacity(0.01)], startPoint: .top, endPoint: .bottom))
-                                .interpolationMethod(.catmullRom)
+                                .interpolationMethod(.linear)
                             LineMark(x: .value("月份", xPos), y: .value("收入", point.income), series: .value("类型", "收入"))
                                 .foregroundStyle(AppTheme.incomeColor)
                                 .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round))
-                                .interpolationMethod(.catmullRom)
+                                .interpolationMethod(.linear)
                             LineMark(x: .value("月份", xPos), y: .value("支出", point.expense), series: .value("类型", "支出"))
                                 .foregroundStyle(AppTheme.expenseColor)
                                 .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round))
-                                .interpolationMethod(.catmullRom)
+                                .interpolationMethod(.linear)
                             if point.month == highlightMonth {
                                 PointMark(x: .value("月份", xPos), y: .value("收入", point.income)).foregroundStyle(AppTheme.incomeColor).symbolSize(48)
                                 PointMark(x: .value("月份", xPos), y: .value("支出", point.expense)).foregroundStyle(AppTheme.expenseColor).symbolSize(48)
@@ -328,20 +515,20 @@ public struct MacHomeView: View {
                                 .foregroundStyle(AppTheme.incomeColor.opacity(isHL ? 1.0 : 0.45))
                                 .cornerRadius(4)
                             }
-                            if point.expense > 0 {
+                            if point.expense != 0 {
                                 BarMark(
                                     x: .value("月份", Double(point.month) + 0.17),
                                     y: .value("支出", point.expense),
                                     width: .fixed(10)
                                 )
-                                .foregroundStyle(AppTheme.expenseColor.opacity(isHL ? 1.0 : 0.45))
+                                .foregroundStyle((point.expense < 0 ? AppTheme.refundColor : AppTheme.expenseColor).opacity(isHL ? 1.0 : 0.45))
                                 .cornerRadius(4)
                             }
                         }
                     }
                     if let m = highlightMonth {
                         RuleMark(x: .value("选中月份", Double(m)))
-                            .foregroundStyle(Color.accentColor.opacity(0.25))
+                            .foregroundStyle(accent.opacity(0.25))
                             .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [4, 4]))
                     }
                 }
@@ -374,12 +561,12 @@ public struct MacHomeView: View {
                     Text(title).font(.headline)
                     Spacer()
                     if let f = focused {
-                        Button("查看明细 →") {
+                        Button {
                             appState.jumpToLedger(category: f.name, type: type == .income ? .income : .expense)
+                        } label: {
+                            MacCardHeaderLinkLabel("查看明细", color: accent)
                         }
                         .buttonStyle(.plain)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(Color.accentColor)
                     }
                 }
 
@@ -480,7 +667,7 @@ public struct MacHomeView: View {
                         Text("净资产走势（近 12 个月）").font(.headline)
                         if let p = active {
                             Text("\(String(p.year))年\(p.month)月末  净资产 \(MoneyMath.format(p.netWorth, hidden: appState.hideAmounts))")
-                                .font(.caption.weight(.semibold)).monospacedDigit().foregroundStyle(Color.accentColor)
+                                .font(.caption.weight(.semibold)).monospacedDigit().foregroundStyle(accent)
                         } else {
                             Text("区间累计变化 \(MoneyMath.format(growth, signed: true, hidden: appState.hideAmounts))")
                                 .font(.caption.weight(.semibold)).monospacedDigit()
@@ -488,20 +675,20 @@ public struct MacHomeView: View {
                         }
                     }
                     Spacer()
-                    MoneyText(active?.netWorth ?? latest, hidden: appState.hideAmounts, size: 20, weight: .bold, color: Color.accentColor)
+                    MoneyText(active?.netWorth ?? latest, hidden: appState.hideAmounts, size: 20, weight: .bold, color: accent)
                 }
 
                 Chart(series) { point in
                     AreaMark(x: .value("月份", point.label), y: .value("净资产", point.netWorth))
-                        .foregroundStyle(LinearGradient(colors: [Color.accentColor.opacity(0.28), Color.accentColor.opacity(0.02)], startPoint: .top, endPoint: .bottom))
-                        .interpolationMethod(.catmullRom)
+                        .foregroundStyle(LinearGradient(colors: [accent.opacity(0.28), accent.opacity(0.02)], startPoint: .top, endPoint: .bottom))
+                        .interpolationMethod(.linear)
                     LineMark(x: .value("月份", point.label), y: .value("净资产", point.netWorth))
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(accent)
                         .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round))
-                        .interpolationMethod(.catmullRom)
+                        .interpolationMethod(.linear)
                     if let active, active.id == point.id {
                         PointMark(x: .value("月份", point.label), y: .value("净资产", point.netWorth))
-                            .foregroundStyle(Color.accentColor).symbolSize(54)
+                            .foregroundStyle(accent).symbolSize(54)
                     }
                 }
                 .chartYAxis {
@@ -519,18 +706,23 @@ public struct MacHomeView: View {
     private func budgetAlertCard(overview: BudgetOverview) -> some View {
         MacCard {
             VStack(alignment: .leading, spacing: 12) {
-                HStack {
+                HStack(spacing: 8) {
                     Text("预算进度").font(.headline)
-                    Spacer()
+                    Spacer(minLength: 4)
                     if let daily = overview.dailyAllowance, let days = overview.daysRemaining {
                         Text("余\(days)天 · 日均 \(MoneyMath.format(daily, hidden: appState.hideAmounts))")
                             .font(.caption.weight(.semibold))
-                            .foregroundStyle(Color.accentColor)
+                            .monospacedDigit()
+                            .foregroundStyle(accent)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
                     }
-                    Button("管理") { appState.selectedSection = .budget }
-                        .buttonStyle(.plain)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(Color.accentColor)
+                    Button {
+                        appState.selectedSection = .budget
+                    } label: {
+                        MacCardHeaderLinkLabel("管理", color: accent)
+                    }
+                    .buttonStyle(.plain)
                 }
 
                 if overview.totalBudget > 0 {
@@ -549,7 +741,7 @@ public struct MacHomeView: View {
                             ZStack(alignment: .leading) {
                                 Capsule().fill(Color.primary.opacity(0.08))
                                 Capsule()
-                                    .fill(isOverTotal ? AppTheme.expenseColor : (overview.ratio >= 0.8 ? AppTheme.warningColor : Color.accentColor))
+                                    .fill(isOverTotal ? AppTheme.expenseColor : (overview.ratio >= 0.8 ? AppTheme.warningColor : accent))
                                     .frame(width: geo.size.width * min(max(overview.ratio, 0), 1))
                             }
                         }
@@ -599,10 +791,12 @@ public struct MacHomeView: View {
                 HStack {
                     Text("最近流水").font(.headline)
                     Spacer()
-                    Button("全部明细") { appState.jumpToLedger() }
-                        .buttonStyle(.plain)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(Color.accentColor)
+                    Button {
+                        appState.jumpToLedger()
+                    } label: {
+                        MacCardHeaderLinkLabel("全部明细", color: accent)
+                    }
+                    .buttonStyle(.plain)
                 }
 
                 if rows.isEmpty {
@@ -649,6 +843,8 @@ public struct MacHomeView: View {
 public struct MacHomeLayoutSheet: View {
     @Environment(MacAppState.self) private var appState
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
+    private var accent: Color { appState.accentColor(for: colorScheme) }
 
     public init() {}
 
@@ -681,11 +877,13 @@ public struct MacHomeLayoutSheet: View {
                         Image(systemName: "line.3.horizontal")
                             .font(.caption)
                             .foregroundStyle(.tertiary)
+                            .accessibilityHidden(true)
 
                         Image(systemName: module.systemImage)
                             .font(.body.weight(.semibold))
-                            .foregroundStyle(isVisible ? Color.accentColor : .secondary)
+                            .foregroundStyle(isVisible ? accent : .secondary)
                             .frame(width: 24)
+                            .accessibilityHidden(true)
 
                         VStack(alignment: .leading, spacing: 2) {
                             Text(module.title)
@@ -698,16 +896,16 @@ public struct MacHomeLayoutSheet: View {
 
                         Spacer()
 
-                        HStack(spacing: 4) {
+                        HStack(spacing: 6) {
                             Button {
                                 withAnimation(.spring(response: 0.25, dampingFraction: 0.85)) {
                                     appState.moveHomeModule(module, by: -1)
                                 }
                             } label: {
                                 Image(systemName: "chevron.up")
-                                    .frame(width: 22, height: 22)
+                                    .frame(width: 16, height: 14)
                             }
-                            .buttonStyle(.bordered)
+                            .adaptiveSecondaryButtonStyle()
                             .controlSize(.mini)
                             .disabled(index == 0)
                             .help("上移")
@@ -718,9 +916,9 @@ public struct MacHomeLayoutSheet: View {
                                 }
                             } label: {
                                 Image(systemName: "chevron.down")
-                                    .frame(width: 22, height: 22)
+                                    .frame(width: 16, height: 14)
                             }
-                            .buttonStyle(.bordered)
+                            .adaptiveSecondaryButtonStyle()
                             .controlSize(.mini)
                             .disabled(index == appState.homeModuleOrder.count - 1)
                             .help("下移")
@@ -731,6 +929,7 @@ public struct MacHomeLayoutSheet: View {
                             set: { _ in appState.toggleHomeModule(module) }
                         ))
                         .labelsHidden()
+                        .accessibilityLabel(module.title)
                         .toggleStyle(.switch)
                         .controlSize(.small)
                     }
@@ -742,6 +941,227 @@ public struct MacHomeLayoutSheet: View {
             }
             .listStyle(.inset(alternatesRowBackgrounds: true))
         }
-        .frame(width: 540, height: 420)
+        .frame(width: 540, height: 480)
+        .ledgerToastOverlay()
+    }
+}
+
+struct OverviewData {
+    let summary: PeriodSummary
+    let monthly: [MonthlyPoint]
+    let netWorth: [NetWorthPoint]
+    let budget: BudgetOverview?
+    let recent: [Transaction]
+    let agenda: [PlanResult.Bill]
+    let posted: [Transaction]
+    let isCurrentMonth: Bool
+    let stats: DashboardMetrics?
+    let flow: IncomeTree?
+    let loans: LoanOverviewSnapshot?
+
+    @MainActor init(state: AppState, visible: [HomeModuleID]) {
+        let year = state.selectedYear, month = state.selectedMonth
+        let today = state.today, doc = state.document
+        let show = Set(visible)
+        let financial: Set<HomeModuleID> = state.hideAmounts ? [] : show
+        let scoped = state.desktopCache.overviewLedger(doc, year: year, month: month)
+        let period = LedgerCalculator.periodSummary(year: year, month: month, in: scoped, asOf: today)
+        summary = period
+        flow = financial.contains(.allocationFlow) ? state.incomeTree : nil
+        loans = financial.contains(.loans) ? LoanOverviewSnapshot(doc: doc, plan: state.planResult, today: today) : nil
+        let last = LedgerCalculator.chartEnd(year: year, month: 0, today: today)
+        let end = LedgerCalculator.chartEnd(year: year, month: month, today: today)
+        monthly = financial.contains(.trendChart) && last > 0
+            ? Array(state.desktopCache.monthlySeries(doc, year: year, today: today).prefix(last)) : []
+        netWorth = financial.contains(.netWorth) && end > 0 && !doc.accounts.isEmpty
+            ? LedgerCalculator.netWorthSeries(endingYear: year, endingMonth: end, in: doc, asOf: today) : []
+        budget = financial.contains(.budgetAlert)
+            ? LedgerCalculator.budgetOverview(year: year, month: month, in: scoped, now: LedgerDate.date(from: today) ?? Date(), asOf: today) : nil
+        let latest = financial.contains(.recentTx)
+            ? LedgerCalculator.dashboardRecent(in: scoped, year: year, month: month, today: today) : []
+        if latest.contains(where: { $0.reimburseStatus != nil || $0.reimbursedAmount != nil }) {
+            let credits = state.desktopSettlement.credits
+            recent = latest.map { credits.display($0) }
+        } else {
+            recent = latest
+        }
+        let current = year == LedgerDate.year(of: today) && month == LedgerDate.month(of: today)
+        isCurrentMonth = current
+        agenda = financial.contains(.agenda) && current
+            ? (state.planResult?.scheduled ?? []).filter { $0.isOverdue || $0.effectiveMonth == LedgerDate.yearMonth(of: today) } : []
+        posted = financial.contains(.agenda) && !current
+            ? period.countedTransactions.filter { $0.fixedRule != nil || $0.paymentKey != nil } : []
+        stats = financial.isDisjoint(with: [.pace, .bigExpenses, .reimbursements]) ? nil
+            : DashboardMetrics(summary: period, today: today, ledger: doc)
+    }
+}
+
+private struct BillPreview: View {
+    @Environment(AppState.self) private var state
+    @Environment(\.colorScheme) private var colorScheme
+    let bill: PlanResult.Bill
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: bill.isOverdue ? "exclamationmark.circle" : "calendar")
+                .foregroundStyle(bill.isOverdue ? AppTheme.warningColor : state.accentColor(for: colorScheme))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(bill.title).font(.subheadline.weight(.medium))
+                Text(bill.date + " · " + bill.sourceLabel + (bill.affectsReserve ? " · 已预留" : "") + (bill.isOverdue ? " · 逾期" : ""))
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 4)
+            Text(state.cash(bill.cents)).font(.subheadline.weight(.semibold)).monospacedDigit()
+                .accessibilityLabel(state.hideAmounts ? "金额已隐藏" : state.cash(bill.cents))
+            Image(systemName: "chevron.right").font(.caption2).foregroundStyle(.tertiary)
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 6)
+        .macHoverHighlight(cornerRadius: 8)
+        .contentShape(Rectangle())
+    }
+}
+
+struct BillAgendaList: View {
+    @Environment(AppState.self) private var state
+    @State private var active: PlanResult.Bill?
+    @State private var done: HandledBill?
+    @State private var activeLoanEntry: PaidLoanEntry?
+
+    private struct HandledBill: Identifiable {
+        let rule: RecurringRule
+        let month: String
+        let transaction: Transaction?
+        let skipped: Bool
+        var id: String { rule.id + "-" + month }
+    }
+
+    private struct PaidLoanEntry: Identifiable {
+        let loan: Loan
+        let item: PlanResult.Instalment
+        let tx: Transaction
+        var id: String { item.id }
+    }
+
+    private var handled: [HandledBill] {
+        var result = [HandledBill]()
+        let index = Dictionary(state.document.transactions.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        for rule in state.document.recurringRules where rule.enabled {
+            let states = rule.periodStates ?? [:]
+            if !states.isEmpty {
+                for (month, record) in states {
+                    guard record.status == .confirmed || record.status == .skipped else { continue }
+                    let tx = record.txId.flatMap { index[$0] }
+                    result.append(HandledBill(rule: rule, month: month, transaction: tx, skipped: record.status == .skipped))
+                }
+            } else if let legacyMonth = rule.lastHandledMonth, !legacyMonth.isEmpty {
+                let legacyTx = state.document.transactions.first { $0.fixedRule == rule.id && $0.fixedPeriodMonth == legacyMonth }
+                result.append(HandledBill(rule: rule, month: legacyMonth, transaction: legacyTx, skipped: legacyTx == nil))
+            }
+        }
+        return result.sorted { $0.month == $1.month ? $0.id < $1.id : $0.month > $1.month }
+    }
+
+    private var paidLoanEntries: [PaidLoanEntry] {
+        guard let plan = state.planResult else { return [] }
+        let byPayKey = Dictionary(
+            state.document.transactions.compactMap { tx -> (String, Transaction)? in
+                guard let key = tx.paymentKey, state.document.isEffectiveLoanPayment(tx, asOf: state.today) else { return nil }
+                return (key, tx)
+            },
+            uniquingKeysWith: { a, _ in a }
+        )
+        var list: [PaidLoanEntry] = []
+        for debt in plan.loans {
+            guard let loan = state.document.plan.loans.first(where: { $0.id == debt.id }) else { continue }
+            for inst in debt.items where inst.paid {
+                if let tx = byPayKey[inst.id] {
+                    list.append(PaidLoanEntry(loan: loan, item: inst, tx: tx))
+                }
+            }
+        }
+        return list.sorted { $0.tx.date > $1.tx.date }
+    }
+
+    var body: some View {
+        let items = handled
+        let paidLoans = paidLoanEntries
+        let overlaps = ScheduleOverlapDetector.existingLoanRecurringOverlaps(in: state.document, asOf: state.today)
+        List {
+            if !overlaps.isEmpty {
+                Section {
+                    ForEach(overlaps.indices, id: \.self) { idx in
+                        let hit = overlaps[idx]
+                        VStack(alignment: .leading, spacing: 4) {
+                            Label("检测到疑似重复安排（请人工核对）", systemImage: "exclamationmark.triangle.fill")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(AppTheme.warningColor)
+                            Text(state.hideAmounts
+                                 ? "贷款计划与固定账单在 \(hit.date) 存在同账户同金额重叠，建议核对以免重复预留。"
+                                 : "贷款「\(hit.loan.name)」与固定账单「\(hit.rule.title)」在 \(hit.date) 同账户同金额（\(state.cash(hit.cents))）重叠，建议暂停或删除其中一处以免重复预留。")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
+            Section("逾期及未来 62 天的安排") {
+                if let error = state.planError { Text(error) }
+                else if let plan = state.planResult {
+                    if plan.scheduled.isEmpty { Text("暂无待核对项目").foregroundStyle(.secondary) }
+                    ForEach(plan.scheduled) { bill in
+                        Button { active = bill } label: { BillPreview(bill: bill) }.buttonStyle(.plain)
+                    }
+                } else { ProgressView() }
+            }
+            if !items.isEmpty {
+                Section("固定账单处理记录") {
+                    ForEach(items) { entry in
+                        Button { done = entry } label: {
+                            LabeledContent(entry.month + " · " + entry.rule.title, value: entry.skipped ? "已跳过" : "已入账")
+                                .padding(.vertical, 2)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .macHoverHighlight(cornerRadius: 6)
+                    }
+                }
+            }
+            if !paidLoans.isEmpty {
+                Section("贷款已还记录") {
+                    ForEach(paidLoans.prefix(12)) { entry in
+                        Button { activeLoanEntry = entry } label: {
+                            LabeledContent {
+                                Text(state.cash(entry.item.cents)).monospacedDigit()
+                            } label: {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(entry.loan.name)
+                                    Text("实扣 \(entry.tx.date) · 计划 \(entry.item.date)")
+                                        .font(.caption2)
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
+                            .padding(.vertical, 2)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .macHoverHighlight(cornerRadius: 6)
+                    }
+                }
+            }
+            Section("管理入口") {
+                Button("管理固定账单（工资、房租、宽带等）") { state.activeSheet = .templatesAndRecurring }
+                NavigationLink("查看贷款与分期计划") { LoanList() }
+                NavigationLink("发薪预留与系统通知状态") { PlanSettings() }
+            }
+        }
+        .navigationTitle("账单日程")
+        .sheet(item: $active) { bill in Group {  BillCheckSheet(bill: bill, confirmedRule: nil) }.macPanel() }
+        .sheet(item: $done) { entry in Group { 
+            BillCheckSheet(bill: nil, confirmedRule: (rule: entry.rule, month: entry.month, tx: entry.transaction)) }.macPanel()
+        }
+        .sheet(item: $activeLoanEntry) { entry in Group { 
+            BillCheckSheet(bill: nil, confirmedRule: nil, loanTarget: (entry.loan.id, entry.item.id)) }.macPanel()
+        }
     }
 }

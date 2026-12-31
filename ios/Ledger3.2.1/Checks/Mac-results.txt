@@ -1,0 +1,183 @@
+记账 iOS 3.2.4 (15) · 2026-12-31
+基础版 · 本机验收记录
+
+Xcode 26.3
+Build version 17C529
+PASS 864 calendar, rule-kind and account combinations
+PASS 5481 daily payday, balance, reserve and daily allowance combinations (2024-2028)
+OK 记账 · 2 targets · 41 iOS Swift sources · resources & embed phases
+OK LedgerWidget · 3 targets · 41 iOS Swift sources · resources & embed phases
+OK LedgerFull · 4 targets · 41 iOS Swift sources · resources & embed phases
+OK 47 Swift files · delimiters only · 158 XCTest methods present across 5 suites (not executed) · no private ledgers
+OK single dashboard, 12 module branches, native glass controls and reconciliation cutoff (source checks)
+OK system default + six opt-in themes, four presets, wallpaper controls and 17 settings across four groups (source checks)
+OK theme-backed detail groups, controls, income tree and loan overview cards (source checks)
+Test Case '-[LedgerTests.IndependentAuditTests testA1BatchExcludeBill]' passed (1.591 seconds).
+Test Case '-[LedgerTests.IndependentAuditTests testA1SingleExcludeBill]' passed (0.098 seconds).
+Test Case '-[LedgerTests.IndependentAuditTests testA2FixedRefundDoesNotReleaseLivingCap]' passed (0.025 seconds).
+Test Case '-[LedgerTests.IndependentAuditTests testB1FutureRowNotInCurrentImportDelta]' passed (0.014 seconds).
+Test Case '-[LedgerTests.IndependentAuditTests testB2InvalidLoanMustNotDropEntireList]' passed (0.072 seconds).
+Test Case '-[LedgerTests.IndependentAuditTests testB3ReimportOwnWorkbookDoesNotDuplicateRefund]' passed (0.077 seconds).
+Test Case '-[LedgerTests.IndependentAuditTests testB4MemoCannotPretendToAffectBalanceOnConfirmation]' passed (0.062 seconds).
+Test Case '-[LedgerTests.IndependentAuditTests testB5CannotWithdrawFuturePocketDeposit]' passed (0.078 seconds).
+Test Case '-[LedgerTests.IndependentAuditTests testB6ExplicitInvalidInclusionFlagMustNotBecomeTrue]' passed (0.033 seconds).
+Test Case '-[LedgerTests.LedgerCalculatorTests testBudgetDailyAllowance]' passed (0.005 seconds).
+Test Case '-[LedgerTests.LedgerCalculatorTests testCrossYearMoMInJanuaryAndHidePing]' passed (0.010 seconds).
+Test Case '-[LedgerTests.LedgerCalculatorTests testEmptyDocumentStartsCleanWithoutPersonalData]' passed (0.004 seconds).
+Test Case '-[LedgerTests.LedgerCalculatorTests testIndependentMonthlyTotalBudgetAndCreditCardInfo]' passed (0.005 seconds).
+Test Case '-[LedgerTests.LedgerCalculatorTests testLegacyNumericSortAndFilteredTotals]' passed (0.006 seconds).
+Test Case '-[LedgerTests.LedgerCalculatorTests testMoneyCentsPrecisionAvoidsFloatDrift]' passed (0.006 seconds).
+Test Case '-[LedgerTests.LedgerCalculatorTests testMultiSortOrders]' passed (0.007 seconds).
+Test Case '-[LedgerTests.LedgerCalculatorTests testRefundAndReimbursementOffsetMath]' passed (0.006 seconds).
+Test Case '-[LedgerTests.LedgerCalculatorTests testTransferUpdatesAccountBalancesWithoutInflatingIncomeOrExpense]' passed (0.006 seconds).
+Test Case '-[LedgerTests.LedgerStoreTests testAtomicSaveAndBackupRotation]' passed (0.045 seconds).
+Test Case '-[LedgerTests.LedgerStoreTests testLoadMissingReturnsCleanEmptyDocument]' passed (0.008 seconds).
+Test Case '-[LedgerTests.LedgerStoreTests testMergeRespectsLastWriteWinsAndDeletionTombstones]' passed (0.005 seconds).
+Test Case '-[LedgerTests.LedgerStoreTests testSchema1LegacyJSONDecodingCompatibility]' passed (0.013 seconds).
+Test Case '-[LedgerTests.LedgerStoreTests testSmartMergeDeduplicatesSequentialIdsWithoutOverwriting]' passed (0.005 seconds).
+Test Case '-[LedgerTests.RegressionTests testA1_1FutureMovedRecurringBillDoesNotDoubleDeductOnArrival]' passed (0.045 seconds).
+Test Case '-[LedgerTests.RegressionTests testA1_2AndA1_3DeleteAndTrashRestoreNeverClobberSkippedOrOtherConfirmedBill]' passed (0.116 seconds).
+Test Case '-[LedgerTests.RegressionTests testA1_4AndA1_5LegacyPriorHandledPreservedAndBatchConflictBlocked]' passed (0.064 seconds).
+Test Case '-[LedgerTests.RegressionTests testA1EditFutureDateTypeUndoAndTrashReconcileRecurringReserve]' passed (0.114 seconds).
+Test Case '-[LedgerTests.RegressionTests testA2_1UnlinkedRefundAndA4_1LegacyCustomAccountsStrictConsistency]' passed (0.029 seconds).
+Test Case '-[LedgerTests.RegressionTests testA2LoanRefundAndCrossCardFixedRefundPreserveLivingCap]' passed (0.019 seconds).
+Test Case '-[LedgerTests.RegressionTests testA3QuickEntryPreviewMatchesOfficialPlanEngineAfterSave]' passed (0.118 seconds).
+Test Case '-[LedgerTests.RegressionTests testA4PlanSettingsPreservesArchivedReselectModeOnUnrelatedSave]' passed (0.063 seconds).
+Test Case '-[LedgerTests.RegressionTests testAdvancedFieldsRoundTrip]' passed (0.011 seconds).
+Test Case '-[LedgerTests.RegressionTests testAllocationLinkValidationAndCycleCandidateFilter]' passed (0.004 seconds).
+Test Case '-[LedgerTests.RegressionTests testAlreadyConfirmedCannotBeSkippedFromStaleView]' passed (0.009 seconds).
+Test Case '-[LedgerTests.RegressionTests testArchivedOrDeletedPlanAccountFallsBackCleanly]' passed (0.020 seconds).
+Test Case '-[LedgerTests.RegressionTests testB2_1StrictAccountAndMetaDecodingAndB3SequentialRemapAndAllocations]' passed (0.064 seconds).
+Test Case '-[LedgerTests.RegressionTests testB3ExcelReimportPreservesGenuineSameDaySameAmountDuplicates]' passed (0.066 seconds).
+Test Case '-[LedgerTests.RegressionTests testBackupAndReloadResetsSaveBannerAndClearTrashPreservesPlanCore]' passed (0.092 seconds).
+Test Case '-[LedgerTests.RegressionTests testBalanceOnlySalaryDoesNotClearPaydayAlert]' passed (0.036 seconds).
+Test Case '-[LedgerTests.RegressionTests testBudgetFilterRetainsMonthAndRefund]' passed (0.047 seconds).
+Test Case '-[LedgerTests.RegressionTests testBudgetOverrideAndCarry]' passed (0.007 seconds).
+Test Case '-[LedgerTests.RegressionTests testC2_1MidnightRolloverUpdatesOrClearsDrilldownThroughDate]' passed (0.009 seconds).
+Test Case '-[LedgerTests.RegressionTests testC2SystemDayChangeAdvancesTodayWhilePreservingHistoricalMonth]' passed (0.011 seconds).
+Test Case '-[LedgerTests.RegressionTests testCategoryBudgetItemUnbudgetedAndExactBoundaryAndDeletedOverride]' passed (0.005 seconds).
+Test Case '-[LedgerTests.RegressionTests testCategoryRenameUpdatesTimestampForMergeWins]' passed (0.008 seconds).
+Test Case '-[LedgerTests.RegressionTests testCategoryVisualsSeparatesExpenseAndIncomeAndPocketFutureCutoff]' passed (0.011 seconds).
+Test Case '-[LedgerTests.RegressionTests testConcurrentShortcutAppendDuringImportPreviewNeverDropsRow]' passed (0.046 seconds).
+Test Case '-[LedgerTests.RegressionTests testConcurrentShortcutDuringOverwriteRefreshesPreviewBeforeReplacing]' passed (0.146 seconds).
+Test Case '-[LedgerTests.RegressionTests testConcurrentShortcutRebase]' passed (0.026 seconds).
+Test Case '-[LedgerTests.RegressionTests testConfigurablePaydayOptionsAndCustomAccountReselect]' passed (0.053 seconds).
+Test Case '-[LedgerTests.RegressionTests testCorruptLoadNeverWritesEmpty]' passed (0.011 seconds).
+Test Case '-[LedgerTests.RegressionTests testCreditAndSavingsGoalIgnoreFutureRows]' passed (0.004 seconds).
+Test Case '-[LedgerTests.RegressionTests testCrossMonthAndLegacyLinks]' passed (0.013 seconds).
+Test Case '-[LedgerTests.RegressionTests testCrossMonthRefundDoesNotCreateIncome]' passed (0.004 seconds).
+Test Case '-[LedgerTests.RegressionTests testCrossYearUnhandledFixedBillStaysReserved]' passed (0.023 seconds).
+Test Case '-[LedgerTests.RegressionTests testDashboardAndPrivacyMaskingConsistency]' passed (0.004 seconds).
+Test Case '-[LedgerTests.RegressionTests testDashboardCutoffAndNetRanking]' passed (0.008 seconds).
+Test Case '-[LedgerTests.RegressionTests testDashboardElapsedLeapAndFuture]' passed (0.004 seconds).
+Test Case '-[LedgerTests.RegressionTests testDashboardPendingDoesNotUseFutureReceipts]' passed (0.005 seconds).
+Test Case '-[LedgerTests.RegressionTests testDashboardUpgradePreservesSelection]' passed (0.004 seconds).
+Test Case '-[LedgerTests.RegressionTests testDeleteManualPlanRetainsTransferAndUndoRestoresLink]' passed (0.039 seconds).
+Test Case '-[LedgerTests.RegressionTests testDeletingConfirmedFixedBillTxReopensReservation]' passed (0.039 seconds).
+Test Case '-[LedgerTests.RegressionTests testDisabledRuleDoesNotInventBillsDuringPause]' passed (0.023 seconds).
+Test Case '-[LedgerTests.RegressionTests testDistinctAccountsAndRepeatedPurpose]' passed (0.007 seconds).
+Test Case '-[LedgerTests.RegressionTests testDraftResumeAndCommitGuards]' passed (0.007 seconds).
+Test Case '-[LedgerTests.RegressionTests testEarlyPaymentRestoreKeepsOriginalBillMonth]' passed (0.023 seconds).
+Test Case '-[LedgerTests.RegressionTests testEditArchivedAccountTransactionAndDuplicateAndUnlinkRecurring]' passed (0.021 seconds).
+Test Case '-[LedgerTests.RegressionTests testEncryptionRoundTrip]' passed (0.012 seconds).
+Test Case '-[LedgerTests.RegressionTests testFilteredLedgerRespectsAsOfCutoffAndSettlementIndexRefund]' passed (0.006 seconds).
+Test Case '-[LedgerTests.RegressionTests testFixedBillCandidateExcludesWrongMonthAndAccount]' passed (0.004 seconds).
+Test Case '-[LedgerTests.RegressionTests testFlowAggregatesAccountsAndRoundsToOneHundred]' passed (0.006 seconds).
+Test Case '-[LedgerTests.RegressionTests testFlowCentsPartialAndMismatch]' passed (0.012 seconds).
+Test Case '-[LedgerTests.RegressionTests testFlowDrillDownKeepsPeriodAndClearsOldDestination]' passed (0.008 seconds).
+Test Case '-[LedgerTests.RegressionTests testFlowLegacyReferenceAndCandidateEligibility]' passed (0.005 seconds).
+Test Case '-[LedgerTests.RegressionTests testFlowPeriodScopeDraftAndUnboundHistory]' passed (0.006 seconds).
+Test Case '-[LedgerTests.RegressionTests testFlowRestoresOldLayoutWithoutResurrectingHiddenModule]' passed (0.004 seconds).
+Test Case '-[LedgerTests.RegressionTests testFlowSeparatesRetainedBookedAndOpenAmounts]' passed (0.009 seconds).
+Test Case '-[LedgerTests.RegressionTests testFullPeriodAggregationSurvivesPagingAndEdits]' passed (0.058 seconds).
+Test Case '-[LedgerTests.RegressionTests testGranularPlanMergePreservesLoansPocketsAndArchivedCategories]' passed (0.047 seconds).
+Test Case '-[LedgerTests.RegressionTests testHomeModuleLoansUpgradeInsertionAndNonResurrection]' passed (0.016 seconds).
+Test Case '-[LedgerTests.RegressionTests testImportDiffSeparatesTombstoneBlockedFromUnchangedDuplicates]' passed (0.019 seconds).
+Test Case '-[LedgerTests.RegressionTests testIncomeTreeConservationCrossMonthAndStatuses]' passed (0.007 seconds).
+Test Case '-[LedgerTests.RegressionTests testIncomeTreeIgnoresEmptyIncomeID]' passed (0.004 seconds).
+Test Case '-[LedgerTests.RegressionTests testInternalRecurringTransferKeptInScheduleWithZeroReserve]' passed (0.012 seconds).
+Test Case '-[LedgerTests.RegressionTests testInvalidAppearancePreferencesFallBackAndClamp]' passed (0.024 seconds).
+Test Case '-[LedgerTests.RegressionTests testKeypadDecimals]' passed (0.004 seconds).
+Test Case '-[LedgerTests.RegressionTests testKeypadExpressionEngineHardenedValidation]' passed (0.047 seconds).
+Test Case '-[LedgerTests.RegressionTests testLedgerCacheInvalidationAndSettledCentsParity]' passed (0.079 seconds).
+Test Case '-[LedgerTests.RegressionTests testLedgerFilterDatesSurviveTypeChanges]' passed (0.005 seconds).
+Test Case '-[LedgerTests.RegressionTests testLegacySplitAndNewSchemeRoundTrip]' passed (0.017 seconds).
+Test Case '-[LedgerTests.RegressionTests testLoanOverviewSnapshotPrincipalCalibrationZeroTermAndCurrentMonthDue]' passed (0.044 seconds).
+Test Case '-[LedgerTests.RegressionTests testLoanOverviewSnapshotTotalsOverdueSortingAndEdgeCases]' passed (0.036 seconds).
+Test Case '-[LedgerTests.RegressionTests testMergeClearsDanglingRefundLinkWhenSourceDeleted]' passed (0.004 seconds).
+Test Case '-[LedgerTests.RegressionTests testMergedExcessRefundConflictDetectionAndResolution]' passed (0.062 seconds).
+Test Case '-[LedgerTests.RegressionTests testMergePreservesClearedBudgetOverridesAndRenamedArchivedCategories]' passed (0.052 seconds).
+Test Case '-[LedgerTests.RegressionTests testMergeSequentialAllocationsPreservesDistinctAndDeduplicatesIdentical]' passed (0.005 seconds).
+Test Case '-[LedgerTests.RegressionTests testMissingCandidateCannotCreateAnotherBill]' passed (0.008 seconds).
+Test Case '-[LedgerTests.RegressionTests testMobileFiveDestinationsAcrossPages]' passed (0.005 seconds).
+Test Case '-[LedgerTests.RegressionTests testMobileFlowScalesAndKeepsEveryAccountInReach]' passed (0.005 seconds).
+Test Case '-[LedgerTests.RegressionTests testMonthStartFixedRentDoesNotExtrapolate]' passed (0.012 seconds).
+Test Case '-[LedgerTests.RegressionTests testOverwriteImportBlocksRefundConflictAndResolvesCleanly]' passed (0.023 seconds).
+Test Case '-[LedgerTests.RegressionTests testP1_1LoanLinkExistingExpenseAndUnlinkPreservesBalanceAndOriginalCategory]' passed (0.070 seconds).
+Test Case '-[LedgerTests.RegressionTests testP1_2LoanLinkEligibilityTrashExcludeAndMergeConflictGuards]' passed (0.047 seconds).
+Test Case '-[LedgerTests.RegressionTests testP1_3BidirectionalOverlapDetectorAndNonParticipatingOrSameDayReserve]' passed (0.038 seconds).
+Test Case '-[LedgerTests.RegressionTests testP1_4ReminderCenterInjectableClockAndClientCoversAllStates]' passed (0.081 seconds).
+Test Case '-[LedgerTests.RegressionTests testP2_1MultiBookRenameDuplicateRestartSoftDeleteRestoreAndPermanentDelete]' passed (0.183 seconds).
+Test Case '-[LedgerTests.RegressionTests testP2_2SoftDeleteSafetyGuardsOnInvalidPathsSaveFailureAndMainLoadFailure]' passed (0.047 seconds).
+Test Case '-[LedgerTests.RegressionTests testP3_1LoanEditLocksHistory12To6PercentPreservesAccountAndGuardsBlockers]' passed (0.216 seconds).
+Test Case '-[LedgerTests.RegressionTests testP3_2FullEarlyPayoffDirectAndLinkedPathsUndoDeleteAndFutureRejection]' passed (0.178 seconds).
+Test Case '-[LedgerTests.RegressionTests testP3_3LegacyMigrationAtomicWriteRollbackEncryptedBackupXlsxAndMerge]' passed (0.110 seconds).
+Test Case '-[LedgerTests.RegressionTests testP4_1PayoffExcludeGuardsTrashStripAndTombstoneMergeSafety]' passed (0.073 seconds).
+Test Case '-[LedgerTests.RegressionTests testP4_2MultiEditCalibrationLoweringEffectiveIndexAndDuplicateLockedHistorySafety]' passed (0.301 seconds).
+Test Case '-[LedgerTests.RegressionTests testP4_3BalanceOnlyLoanGuardBatchAccountProtectionAndMergePayoffSync]' passed (0.020 seconds).
+Test Case '-[LedgerTests.RegressionTests testP4_4MultiBookCanonicalUUIDSafeRollbackIntentGuardAndReminderCopy]' passed (0.044 seconds).
+Test Case '-[LedgerTests.RegressionTests testPartialAndDeletedSettlement]' passed (0.003 seconds).
+Test Case '-[LedgerTests.RegressionTests testPhoneOrdersConnectionsWithoutChangingEditsOrTotals]' passed (0.005 seconds).
+Test Case '-[LedgerTests.RegressionTests testPlanBridgeInApplicationBundle]' passed (0.024 seconds).
+Test Case '-[LedgerTests.RegressionTests testPotDepositRejectsDoubleUse]' passed (0.014 seconds).
+Test Case '-[LedgerTests.RegressionTests testPriorPhaseRefundDoesNotExpandPhaseCapByDefault]' passed (0.013 seconds).
+Test Case '-[LedgerTests.RegressionTests testQuarantineIsolationNeverEvictsTwentyHealthyBackups]' passed (0.141 seconds).
+Test Case '-[LedgerTests.RegressionTests testQuickIncomeThenImmediateSplitUsesSavedRow]' passed (0.037 seconds).
+Test Case '-[LedgerTests.RegressionTests testR3_1LoadInitialDataAutoSyncCommitsCleanlyWithoutFalseConflict]' passed (0.042 seconds).
+Test Case '-[LedgerTests.RegressionTests testR3_2SuffixedEarlyRecurringReconfirmAndLegacyPauseResume]' passed (0.038 seconds).
+Test Case '-[LedgerTests.RegressionTests testRecurringRuleTrashRestorePreventsDuplicateAndLegacyNoBackfill]' passed (0.033 seconds).
+Test Case '-[LedgerTests.RegressionTests testRefundIncludeGuardsAndNonFiniteBudgetSafety]' passed (0.018 seconds).
+Test Case '-[LedgerTests.RegressionTests testRefundMonthNetBreakdownAndLegacySchema1Decode]' passed (0.008 seconds).
+Test Case '-[LedgerTests.RegressionTests testRefundValidatorBlocksReIncludingRefundWhileOriginalExcluded]' passed (0.009 seconds).
+Test Case '-[LedgerTests.RegressionTests testRepairQuarantinesCorruptedFileWithoutPollutingBackups]' passed (0.110 seconds).
+Test Case '-[LedgerTests.RegressionTests testRestoreAtCapacity]' passed (0.177 seconds).
+Test Case '-[LedgerTests.RegressionTests testReviewDoesNotConsumeOtherIncomes]' passed (0.011 seconds).
+Test Case '-[LedgerTests.RegressionTests testReviewUnlinkThenReplaceSchedule]' passed (0.117 seconds).
+Test Case '-[LedgerTests.RegressionTests testSavingsAndSharedPotLimits]' passed (0.006 seconds).
+Test Case '-[LedgerTests.RegressionTests testScenario1PaydayCoffeeAddAndDeleteRestoresExactCents]' passed (0.056 seconds).
+Test Case '-[LedgerTests.RegressionTests testScenario2CrossYearOverdueBillConfirmationKeepsAvailableStable]' passed (0.045 seconds).
+Test Case '-[LedgerTests.RegressionTests testSettingsEveryOptionHasOneGroup]' passed (0.010 seconds).
+Test Case '-[LedgerTests.RegressionTests testSettingsSearchAliasesAndEmptyState]' passed (0.004 seconds).
+Test Case '-[LedgerTests.RegressionTests testSharedDestinationsAndSettlement]' passed (0.006 seconds).
+Test Case '-[LedgerTests.RegressionTests testShortMonth]' passed (0.006 seconds).
+Test Case '-[LedgerTests.RegressionTests testSinglePriorMonthAverageDoesNotFalseAlert]' passed (0.013 seconds).
+Test Case '-[LedgerTests.RegressionTests testSingleRowEditsCannotBreakFullIncome]' passed (0.007 seconds).
+Test Case '-[LedgerTests.RegressionTests testSplitAndSavingsSpreadsheetRoundTrip]' passed (0.060 seconds).
+Test Case '-[LedgerTests.RegressionTests testStableIDsAndMergePreview]' passed (0.005 seconds).
+Test Case '-[LedgerTests.RegressionTests testStatementSeparatesNewSpending]' passed (0.004 seconds).
+Test Case '-[LedgerTests.RegressionTests testSyncAllocationIgnoresPlannedTransferAndBatchReturnsFalse]' passed (0.016 seconds).
+Test Case '-[LedgerTests.RegressionTests testSyncManualPlanRejectsFutureOrMixedAccountDirections]' passed (0.009 seconds).
+Test Case '-[LedgerTests.RegressionTests testSyntheticBackupCapacity24_26_50MiBAndEncryptedRestore]' passed (2.193 seconds).
+Test Case '-[LedgerTests.RegressionTests testThemeMigrationAllSixAndDefault]' passed (0.032 seconds).
+Test Case '-[LedgerTests.RegressionTests testThemePresetStaysSelectedEvenWithSavedPhoto]' passed (0.041 seconds).
+Test Case '-[LedgerTests.RegressionTests testUnassignedDraftAndIndependentExcluded]' passed (0.007 seconds).
+Test Case '-[LedgerTests.RegressionTests testUnifiedFutureAndPlannedCutoffAcrossEngineAndCalculator]' passed (0.016 seconds).
+Test Case '-[LedgerTests.RegressionTests testVehicleCategoryExcludesPhoneRepair]' passed (0.015 seconds).
+Test Case '-[LedgerTests.RegressionTests testWallpaperDownsamplingAndCorruptPhoto]' passed (0.307 seconds).
+Test Case '-[LedgerTests.RegressionTests testWallpaperResetLeavesPhotoAndAppearanceUntouched]' passed (0.003 seconds).
+Test Case '-[LedgerTests.RegressionTests testWallpaperStorageUsesLocalCopyAndReportsFailure]' passed (0.011 seconds).
+Test Case '-[LedgerTests.RegressionTests testWholeSplitPreviewAndTailCents]' passed (0.006 seconds).
+Test Case '-[LedgerTests.RegressionTests testWholeSplitRestartTransferAndDuplicate]' passed (0.255 seconds).
+Test Case '-[LedgerTests.XlsxCodecTests testLosslessXlsxRoundTripPreservesAccountsGoalsTransfersAndSpecialChars]' passed (0.115 seconds).
+Test Case '-[LedgerTests.XlsxCodecTests testRejectsZipBombHeaderAndExcessiveEntriesWithoutOOM]' passed (0.013 seconds).
+Test Suite 'All tests' passed at 2026-12-31 11:28:43.509.
+xcresult 核验：result=Passed, passed=158, failed=0, skipped=0
+
+PASS send
+PASS reply
+PASS verify
+
+Test Case '-[FlowUITests.FlowUITests testPhone]' passed (84.642 seconds).
+Test Case '-[FlowUITests.FlowUITests testSmallScreen]' passed (26.569 seconds).
+Test Case '-[FlowUITests.FlowUITests testSmallScreen]' passed (31.253 seconds).
+Ledger-3.2.4-15-base-unsigned.ipa  SHA-256 4bb361184b923f4fde4659b7d5699c971d99ce9b6339ced7f58a02c17771ec5e

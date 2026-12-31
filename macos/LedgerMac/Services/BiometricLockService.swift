@@ -2,6 +2,10 @@ import Foundation
 import LocalAuthentication
 
 public enum BiometricLockService {
+    public static var available: Bool {
+        LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: nil)
+    }
+
     public static func biometryLabel() -> String {
         let context = LAContext()
         var error: NSError?
@@ -19,7 +23,7 @@ public enum BiometricLockService {
         context.localizedFallbackTitle = "使用设备密码"
         var error: NSError?
         guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error) else {
-            return true
+            return false
         }
         do {
             return try await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason)
